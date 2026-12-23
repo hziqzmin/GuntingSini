@@ -1,0 +1,15 @@
+# Environment secrets
+.env
+
+# OS & Editors
+.DS_Store
+.vscode/
+.idea/
+
+# Backend (Java / Maven)
+backend/target/
+
+# Frontend (Angular / Node)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
