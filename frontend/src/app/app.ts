@@ -1,12 +1,30 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { DecimalPipe } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { ShopPublicResponse, ShopService } from './features/public/shop.service';
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.css',
+  imports: [DecimalPipe],
   templateUrl: './app.html',
+  styleUrl: './app.css',
 })
-export class App {
-  protected readonly title = signal('guntingsini-frontend');
+export class App implements OnInit {
+  private readonly shopService = inject(ShopService);
+
+  protected readonly shop = signal<ShopPublicResponse | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+
+  ngOnInit(): void {
+    this.shopService.getShopBySlug('kedai-gunting-ali').subscribe({
+      next: (data) => {
+        this.shop.set(data);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('Could not load barbershop details. Is the backend running?');
+        this.loading.set(false);
+      },
+    });
+  }
 }
