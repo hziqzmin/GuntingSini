@@ -337,7 +337,7 @@ Control native `<dialog>` elements with Angular 22 `viewChild<ElementRef<HTMLDia
   (close)="onDialogClose(checkoutDialog)"
   class="m-auto w-full max-w-md bg-transparent p-0"
 >
-  <div class="bg-surface border border-border-subtle rounded-card p-5 shadow-[var(--shadow-modal)]">
+  <div class="bg-surface border border-border-subtle rounded-card p-5 shadow-(--shadow-modal)">
     <h1 id="checkout-title" class="text-xl font-bold">Complete &amp; Checkout</h1>
     <!-- Do NOT add role="dialog" or aria-modal: showModal() supplies both natively -->
   </div>
