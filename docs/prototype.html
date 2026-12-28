@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="color-scheme" content="light" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GuntingSini — Interactive 4-Screen UI/UX Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    /* Standalone Studio Chrome Tokens */
+    :root {
+      color-scheme: light;
+      --background: #EFEAE1;
+      --card: #FFFFFF;
+      --border: #DFD8CC;
+      --foreground: #1C1917;
+      --muted-foreground: #57534E;
+      --primary: #133A2E;
+      --primary-foreground: #FFFFFF;
+      font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+
+    /* GuntingSini Brand Tokens (Light-Only MVP v1) */
+    .gs-preview {
+      --gs-canvas: #F8F5F0;
+      --gs-surface: #FFFFFF;
+      --gs-surface-muted: #EFEAE1;
+      --gs-border: #DFD8CC;
+      --gs-border-strong: #78716C;
+      --gs-ink: #1C1917;
+      --gs-ink-secondary: #57534E;
+      --gs-ink-muted: #6B655E;
+      --gs-primary: #133A2E;
+      --gs-primary-hover: #0D2920;
+      --gs-primary-ink: #FFFFFF;
+      --gs-brass: #A35714;
+      --gs-brass-soft: #FDF3E6;
+      --gs-brass-ink: #7C3F0B;
+      --gs-success-bg: #E6F4EC;
+      --gs-success-ink: #0F5132;
+      --gs-warn-bg: #FEF3C7;
+      --gs-warn-ink: #854D0E;
+      --gs-danger-bg: #FEE2E2;
+      --gs-danger-ink: #991B1B;
+      --gs-info-bg: #E0F2FE;
+      --gs-info-ink: #0F4C5C;
+      --gs-wa: #126B37;
+      --gs-wa-soft: #E7F8EE;
+      --gs-wa-ink: #0E5A2E;
+      --gs-duitnow: #B81853;
+      --gs-duitnow-soft: #FCE7F0;
+      --gs-duitnow-ink: #8E1140;
+      --gs-sidebar: #133A2E;
+      --gs-sidebar-ink: #F8F5F0;
+      --gs-sidebar-muted: #B6CEC4;
+      --gs-sidebar-active: #E09F3E;
+      background-color: var(--gs-canvas);
+      color: var(--gs-ink);
+    }
+
+    .font-display {
+      font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    p,
+    li {
+      text-wrap: pretty;
+    }
+
+    /* Focus rings (WCAG 2.4.7 & 1.4.11) */
+    .gs-preview :where(button, a, input, select, textarea, [tabindex="0"]):focus-visible {
+      outline: 3px solid var(--gs-brass);
+      outline-offset: 2px;
+    }
+
+    /* Native <dialog> modern scroll containment */
+    dialog.gs-dialog {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      max-width: min(94vw, 440px);
+      width: 100%;
+      margin: auto;
+      color: var(--gs-ink);
+    }
+
+    dialog.gs-dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog.gs-dialog::backdrop {
+      background: rgba(15, 20, 18, 0.62);
+      backdrop-filter: blur(3px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    /* Slide-over drawer dialog */
+    dialog.gs-drawer {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      margin: 0 0 0 auto;
+      height: 100dvh;
+      max-height: 100dvh;
+      width: min(100vw, 400px);
+      max-width: 100vw;
+      color: var(--gs-ink);
+    }
+
+    dialog.gs-drawer:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog.gs-drawer::backdrop {
+      background: rgba(15, 20, 18, 0.62);
+      backdrop-filter: blur(3px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    /* Modern post-interaction validation (:user-invalid) */
+    .gs-input {
+      font-size: max(1rem, 1em);
+      min-block-size: 48px;
+      border: 1.5px solid var(--gs-border-strong);
+      background-color: var(--gs-surface);
+      color: var(--gs-ink);
+      border-radius: 0.75rem;
+      padding: 0.625rem 0.875rem;
+      width: 100%;
+    }
+
+    .gs-input:user-invalid {
+      border-color: #DC2626;
+      background-color: var(--gs-danger-bg);
+    }
+
+    .gs-input:user-valid {
+      border-color: #15803D;
+    }
+
+    .gs-error-msg {
+      display: none;
+      color: var(--gs-danger-ink);
+      font-size: 0.8125rem;
+      margin-top: 0.25rem;
+    }
+
+    .gs-input:user-invalid+.gs-error-msg {
+      display: flex;
+    }
+
+    /* Responsive container-query table (Owner Dashboard) */
+    .gs-table-wrap {
+      container-type: inline-size;
+      overflow-x: auto;
+      max-inline-size: 100%;
+    }
+
+    @container (width < 580px) {
+
+      .gs-resp-table,
+      .gs-resp-table thead,
+      .gs-resp-table tbody,
+      .gs-resp-table tr,
+      .gs-resp-table th,
+      .gs-resp-table td {
+        display: block;
+      }
+
+      .gs-resp-table thead {
+        display: none;
+      }
+
+      .gs-resp-table tr {
+        margin-block-end: 0.75rem;
+        border: 1px solid var(--gs-border);
+        border-radius: 0.75rem;
+        padding: 0.75rem;
+        background: var(--gs-surface);
+      }
+
+      .gs-resp-table tbody th {
+        font-size: 0.9375rem;
+        padding: 0 0 0.5rem 0;
+        border-bottom: 1px solid var(--gs-border);
+        margin-bottom: 0.5rem;
+        text-align: left;
+      }
+
+      .gs-resp-table tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.25rem 0;
+        border: 0;
+      }
+
+      .gs-resp-table tbody td::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        color: var(--gs-ink-secondary);
+        font-weight: 500;
+      }
+    }
+
+    /* Ticket perforation edge */
+    .gs-ticket-notch {
+      position: relative;
+      border-top: 2px dashed var(--gs-border);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-(--background) text-(--foreground) antialiased min-h-screen m-0 p-0">
+  <!-- Top Studio Chrome -->
+  <header class="sticky top-0 z-30 bg-(--card) border-b border-(--border) px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center font-display font-bold text-sm shrink-0"
+          style="background:#133A2E;color:#E09F3E;" aria-hidden="true">GS</div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold truncate text-(--foreground)">GuntingSini Interactive Prototype</h1>
+          <p class="text-xs text-(--muted-foreground) truncate">Pilot: Kedai Gunting Ali • Kuala Lumpur (MYT / RM)</p>
+        </div>
+      </div>
+
+      <!-- Screen Switcher Tabs -->
+      <nav aria-label="Prototype screens"
+        class="flex items-center gap-1 overflow-x-auto whitespace-nowrap max-w-full pb-0.5">
+        <button data-screen="landing" type="button"
+          class="screen-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">1. Shop Landing</button>
+        <button data-screen="booking" type="button"
+          class="screen-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">2. Booking &amp;
+          Queue</button>
+        <button data-screen="barber" type="button"
+          class="screen-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">3. Barber Workspace</button>
+        <button data-screen="owner" type="button"
+          class="screen-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">4. Owner Analytics</button>
+      </nav>
+
+      <!-- Preview Badge -->
+      <div class="flex items-center gap-2">
+        <span
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-(--border) bg-(--background) text-(--muted-foreground)">
+          Light-Only • Modern Type
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Live Region -->
+  <div id="toast-region" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-50 pointer-events-none"></div>
+
+  <!-- Studio Canvas -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5">
+
+    <!-- ===================================================== -->
+    <!-- SCREEN 1: PUBLIC SHOP LANDING & SERVICES (MOBILE)     -->
+    <!-- ===================================================== -->
+    <section id="screen-landing" class="screen-panel flex flex-col items-center">
+      <div class="w-full max-w-103 gs-preview rounded-3xl border-2 shadow-xl overflow-hidden"
+        style="border-color: var(--gs-border);">
+        <!-- Hero / Shop Header -->
+        <div class="px-5 pt-5 pb-4" style="background: var(--gs-primary); color: var(--gs-primary-ink);">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
+              style="background: rgba(255,255,255,0.14); color: #FFFFFF;">
+              <span class="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true"></span>
+              Open Now • Until 10:00 PM
+            </span>
+            <span class="font-mono-num text-xs opacity-85">MYT (KL)</span>
+          </div>
+
+          <h2 class="font-display text-2xl font-bold tracking-tight text-white">Kedai Gunting Ali</h2>
+          <p class="text-xs mt-1 text-white/85 flex items-start gap-1.5">
+            <span aria-hidden="true">📍</span>
+            <span>14, Jalan Telawi 3, Bangsar, 59100 Kuala Lumpur</span>
+          </p>
+
+          <!-- Contact Quick Actions -->
+          <div class="flex items-center gap-2 mt-4">
+            <button type="button" onclick="showToast('Dialing Kedai Gunting Ali (+60 3-2284 1920)...')"
+              class="flex-1 min-h-11 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-white/25 bg-white/10 text-white hover:bg-white/20">
+              <span aria-hidden="true">📞</span> Call Shop
+            </button>
+            <button type="button" onclick="showToast('Opening wa.me/60123456789?text=Hi%20Kedai%20Gunting%20Ali')"
+              class="flex-1 min-h-11 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 text-white"
+              style="background: #126B37;">
+              <span aria-hidden="true">💬</span> WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 space-y-5">
+          <!-- Live Walk-In Wait Banner -->
+          <div class="rounded-2xl p-3.5 border flex items-center justify-between gap-3"
+            style="background: var(--gs-brass-soft); border-color: var(--gs-brass);">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-base font-bold shrink-0"
+                style="background: var(--gs-brass); color: #FFFFFF;" aria-hidden="true">⏱</div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold uppercase tracking-wider" style="color: var(--gs-brass-ink);">Live Walk-In
+                  Wait</p>
+                <p class="text-sm font-bold font-mono-num" style="color: var(--gs-ink);">3 waiting • ~35 mins est.</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-md shrink-0"
+              style="background: var(--gs-surface); color: var(--gs-ink-secondary); border: 1px solid var(--gs-border);">Live</span>
+          </div>
+
+          <!-- Two Primary CTAs -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="switchScreen('booking'); setBookingTab('wizard');"
+              class="min-h-12 px-3 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-opacity hover:opacity-95"
+              style="background: var(--gs-primary); color: var(--gs-primary-ink);">
+              Book Appointment
+            </button>
+            <button type="button" onclick="switchScreen('booking'); setBookingTab('ticket');"
+              class="min-h-12 px-3 py-2.5 rounded-xl text-sm font-bold border-2 transition-colors"
+              style="background: var(--gs-surface); color: var(--gs-ink); border-color: var(--gs-primary);">
+              Join Walk-in Queue
+            </button>
+          </div>
+
+          <!-- Barber Showcase Strip -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="font-display text-base font-bold">Our Barbers</h3>
+              <span class="text-xs" style="color: var(--gs-ink-secondary);">3 on duty today</span>
+            </div>
+            <div class="flex gap-2.5 overflow-x-auto pb-1">
+              <div class="min-w-32 rounded-2xl p-3 border text-center shrink-0"
+                style="background: var(--gs-surface); border-color: var(--gs-border);">
+                <div
+                  class="w-12 h-12 mx-auto rounded-full flex items-center justify-center font-display font-bold text-base mb-2"
+                  style="background: #133A2E; color: #E09F3E;">AL</div>
+                <p class="text-sm font-bold leading-tight">Ali</p>
+                <p class="text-xs mb-2" style="color: var(--gs-ink-secondary);">Master Fade</p>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
+                  style="background: var(--gs-success-bg); color: var(--gs-success-ink);">
+                  <span aria-hidden="true">●</span> Available
+                </span>
+              </div>
+              <div class="min-w-32 rounded-2xl p-3 border text-center shrink-0"
+                style="background: var(--gs-surface); border-color: var(--gs-border);">
+                <div
+                  class="w-12 h-12 mx-auto rounded-full flex items-center justify-center font-display font-bold text-base mb-2"
+                  style="background: #7C3F0B; color: #FDF3E6;">HF</div>
+                <p class="text-sm font-bold leading-tight">Hafiz</p>
+                <p class="text-xs mb-2" style="color: var(--gs-ink-secondary);">Scissor &amp; Beard</p>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
+                  style="background: var(--gs-warn-bg); color: var(--gs-warn-ink);">
+                  <span aria-hidden="true">◷</span> ~15m left
+                </span>
+              </div>
+              <div class="min-w-32 rounded-2xl p-3 border text-center shrink-0"
+                style="background: var(--gs-surface); border-color: var(--gs-border);">
+                <div
+                  class="w-12 h-12 mx-auto rounded-full flex items-center justify-center font-display font-bold text-base mb-2"
+                  style="background: #0F4C5C; color: #E0F2FE;">RZ</div>
+                <p class="text-sm font-bold leading-tight">Rizal</p>
+                <p class="text-xs mb-2" style="color: var(--gs-ink-secondary);">Classic Taper</p>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
+                  style="background: var(--gs-success-bg); color: var(--gs-success-ink);">
+                  <span aria-hidden="true">●</span> Available
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Services Menu + Category Filter -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="font-display text-base font-bold">Services Menu</h3>
+              <span class="text-xs" style="color: var(--gs-ink-secondary);">Fixed transparent RM</span>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-2" role="group"
+              aria-label="Filter services by category">
+              <button type="button" data-cat="ALL"
+                class="cat-pill min-h-9 px-3.5 rounded-full text-xs font-semibold border">All</button>
+              <button type="button" data-cat="HAIRCUT"
+                class="cat-pill min-h-9 px-3.5 rounded-full text-xs font-semibold border">Haircut</button>
+              <button type="button" data-cat="BEARD"
+                class="cat-pill min-h-9 px-3.5 rounded-full text-xs font-semibold border">Beard</button>
+              <button type="button" data-cat="COMBO"
+                class="cat-pill min-h-9 px-3.5 rounded-full text-xs font-semibold border">Combo</button>
+            </div>
+            <ul id="landing-services-list" class="space-y-2.5 mt-1"></ul>
+          </div>
+
+          <!-- Footer info -->
+          <div class="pt-3 border-t text-center text-xs"
+            style="border-color: var(--gs-border); color: var(--gs-ink-muted);">
+            <p>Pay at counter with <strong>Cash</strong> or <strong>DuitNow QR</strong> • No login required</p>
+            <p class="mt-1">Powered by <strong>GuntingSini</strong></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- SCREEN 2: CUSTOMER BOOKING & WALK-IN QUEUE (MOBILE)   -->
+    <!-- ===================================================== -->
+    <section id="screen-booking" class="screen-panel hidden flex-col items-center">
+      <!-- Sub-view Switcher -->
+      <div class="mb-3 inline-flex rounded-xl border border-(--border) bg-(--card) p-1 gap-1 text-xs">
+        <button id="btab-wizard" type="button" onclick="setBookingTab('wizard')"
+          class="px-3 py-1.5 rounded-lg font-semibold">4-Step Booking</button>
+        <button id="btab-confirm" type="button" onclick="setBookingTab('confirm')"
+          class="px-3 py-1.5 rounded-lg font-semibold">Confirmation (GS-8F3K)</button>
+        <button id="btab-ticket" type="button" onclick="setBookingTab('ticket')"
+          class="px-3 py-1.5 rounded-lg font-semibold">Live Queue Ticket (#W-04)</button>
+      </div>
+
+      <div class="w-full max-w-103 gs-preview rounded-3xl border-2 shadow-xl overflow-hidden"
+        style="border-color: var(--gs-border);">
+        <!-- Compact Top Bar -->
+        <div class="px-4 py-3.5 border-b flex items-center justify-between"
+          style="background: var(--gs-surface); border-color: var(--gs-border);">
+          <button type="button" onclick="switchScreen('landing')"
+            class="min-h-9 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1 border"
+            style="border-color: var(--gs-border); color: var(--gs-ink);">
+            ← Shop
+          </button>
+          <span class="font-display font-bold text-sm">Kedai Gunting Ali</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-md"
+            style="background: var(--gs-surface-muted); color: var(--gs-ink-secondary);">No Login</span>
+        </div>
+
+        <!-- SUBVIEW A: 4-STEP BOOKING WIZARD -->
+        <div id="booking-view-wizard" class="p-4 space-y-4">
+          <!-- Accessible Progress Stepper -->
+          <nav aria-label="Booking progress">
+            <ol class="grid grid-cols-4 gap-1.5 text-center" id="booking-stepper">
+              <li data-step="1" class="step-pill rounded-lg py-1.5 px-1 text-xs font-semibold">1. Service</li>
+              <li data-step="2" class="step-pill rounded-lg py-1.5 px-1 text-xs font-semibold">2. Barber</li>
+              <li data-step="3" class="step-pill rounded-lg py-1.5 px-1 text-xs font-semibold">3. Slot</li>
+              <li data-step="4" class="step-pill rounded-lg py-1.5 px-1 text-xs font-semibold">4. Details</li>
+            </ol>
+          </nav>
+
+          <!-- Step 1: Pick Services -->
+          <div id="wizard-step-1" class="space-y-3">
+            <h2 class="font-display text-lg font-bold" tabindex="-1">Select Service(s)</h2>
+            <p class="text-xs" style="color: var(--gs-ink-secondary);">Choose one or more services. Duration &amp; RM
+              total update automatically.</p>
+            <div id="wizard-services-checkboxes" class="space-y-2"></div>
+            <div class="rounded-xl p-3 border flex items-center justify-between"
+              style="background: var(--gs-surface-muted); border-color: var(--gs-border);">
+              <div>
+                <p class="text-xs" style="color: var(--gs-ink-secondary);">Selected Total</p>
+                <p id="wizard-summary-text" class="text-sm font-bold font-mono-num">RM 45.00 • 45 min</p>
+              </div>
+              <button type="button" onclick="goWizardStep(2)" class="min-h-11 px-4 rounded-xl text-sm font-bold"
+                style="background: var(--gs-primary); color: var(--gs-primary-ink);">Next: Barber →</button>
+            </div>
+          </div>
+
+          <!-- Step 2: Pick Barber -->
+          <div id="wizard-step-2" class="hidden space-y-3">
+            <h2 class="font-display text-lg font-bold" tabindex="-1">Choose Your Barber</h2>
+            <fieldset class="space-y-2">
+              <legend class="sr-only">Barber preference</legend>
+              <label class="flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer min-h-14"
+                style="background: var(--gs-surface); border-color: var(--gs-border);">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="barber" value="Any Available" class="w-4 h-4 accent-[#133A2E]" checked />
+                  <div>
+                    <p class="text-sm font-bold">Any Available Barber</p>
+                    <p class="text-xs" style="color: var(--gs-ink-secondary);">Earliest dynamic slot</p>
+                  </div>
+                </div>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                  style="background: var(--gs-brass-soft); color: var(--gs-brass-ink);">Fastest</span>
+              </label>
+              <label class="flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer min-h-14"
+                style="background: var(--gs-surface); border-color: var(--gs-border);">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="barber" value="Ali" class="w-4 h-4 accent-[#133A2E]" />
+                  <div>
+                    <p class="text-sm font-bold">Ali</p>
+                    <p class="text-xs" style="color: var(--gs-ink-secondary);">Master Skin Fade &amp; Taper</p>
+                  </div>
+                </div>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                  style="background: var(--gs-success-bg); color: var(--gs-success-ink);">● Free</span>
+              </label>
+              <label class="flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer min-h-14"
+                style="background: var(--gs-surface); border-color: var(--gs-border);">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="barber" value="Hafiz" class="w-4 h-4 accent-[#133A2E]" />
+                  <div>
+                    <p class="text-sm font-bold">Hafiz</p>
+                    <p class="text-xs" style="color: var(--gs-ink-secondary);">Scissor Cut &amp; Hot Towel Beard</p>
+                  </div>
+                </div>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
+                  style="background: var(--gs-warn-bg); color: var(--gs-warn-ink);">◷ 15m</span>
+              </label>
+            </fieldset>
+            <div class="flex gap-2">
+              <button type="button" onclick="goWizardStep(1)"
+                class="min-h-11 px-4 rounded-xl text-sm font-semibold border"
+                style="border-color: var(--gs-border-strong);">← Back</button>
+              <button type="button" onclick="goWizardStep(3)" class="flex-1 min-h-11 px-4 rounded-xl text-sm font-bold"
+                style="background: var(--gs-primary); color: var(--gs-primary-ink);">Next: Date &amp; Time →</button>
+            </div>
+          </div>
+
+          <!-- Step 3: Pick Date & Dynamic Slot -->
+          <div id="wizard-step-3" class="hidden space-y-3">
+            <h2 class="font-display text-lg font-bold" tabindex="-1">Date &amp; Time (MYT)</h2>
+            <div class="grid grid-cols-3 gap-2" role="group" aria-label="Select date">
+              <button type="button" data-date="Today, 25 Dec"
+                class="date-btn min-h-13 rounded-xl border p-2 text-center text-xs font-bold">Today<br /><span
+                  class="font-normal opacity-80">25 Dec</span></button>
+              <button type="button" data-date="Tomorrow, 26 Dec"
+                class="date-btn min-h-13 rounded-xl border p-2 text-center text-xs font-bold">Tomorrow<br /><span
+                  class="font-normal opacity-80">26 Dec</span></button>
+              <button type="button" data-date="Sun, 27 Dec"
+                class="date-btn min-h-13 rounded-xl border p-2 text-center text-xs font-bold">Sunday<br /><span
+                  class="font-normal opacity-80">27 Dec</span></button>
+            </div>
+            <div>
+              <p class="text-xs font-semibold mb-2" style="color: var(--gs-ink-secondary);">Available Dynamic Slots (45
+                min block)</p>
+              <div id="slot-grid" class="grid grid-cols-3 gap-2"></div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="goWizardStep(2)"
+                class="min-h-11 px-4 rounded-xl text-sm font-semibold border"
+                style="border-color: var(--gs-border-strong);">← Back</button>
+              <button type="button" onclick="goWizardStep(4)" class="flex-1 min-h-11 px-4 rounded-xl text-sm font-bold"
+                style="background: var(--gs-primary); color: var(--gs-primary-ink);">Next: Your Details →</button>
+            </div>
+          </div>
+
+          <!-- Step 4: Details (No Login, modern forms best practices) -->
+          <form id="wizard-step-4" class="hidden space-y-3.5" onsubmit="submitBooking(event)">
+            <h2 class="font-display text-lg font-bold" tabindex="-1">Your Contact Details</h2>
+            <p class="text-xs" style="color: var(--gs-ink-secondary);">No account needed. We identify your booking by
+              phone number.</p>
+
+            <div class="space-y-1">
+              <label for="cust-name" class="block text-sm font-semibold">Full Name <span aria-hidden="true"
+                  style="color:var(--gs-danger-ink);">*</span></label>
+              <input id="cust-name" name="fullName" type="text" class="gs-input" autocomplete="name" enterkeyhint="next"
+                required placeholder="e.g. Amirul Hakim" value="Amirul Hakim" />
+              <div class="gs-error-msg items-center gap-1"><span role="img" aria-label="Error">⚠️</span> Please enter
+                your name.</div>
+            </div>
+
+            <div class="space-y-1">
+              <label for="cust-phone" class="block text-sm font-semibold">Malaysian Mobile (+60) <span
+                  aria-hidden="true" style="color:var(--gs-danger-ink);">*</span></label>
+              <!-- Hint placed ABOVE input per Modern Web Guidance -->
+              <span id="phone-hint" class="block text-xs" style="color: var(--gs-ink-secondary);">Format: +60 12-345
+                6789 (used for WhatsApp reminders)</span>
+              <input id="cust-phone" name="phone" type="tel" inputmode="tel" class="gs-input font-mono-num"
+                autocomplete="tel" autocorrect="off" spellcheck="false" enterkeyhint="next"
+                aria-describedby="phone-hint" required pattern="^(\+?60|0)1[0-9\-\s]{7,11}$"
+                placeholder="+60 12-345 6789" value="+60 12-849 3310" />
+              <div class="gs-error-msg items-center gap-1"><span role="img" aria-label="Error">⚠️</span> Enter a valid
+                Malaysian mobile number (e.g. +60123456789).</div>
+            </div>
+
+            <div class="space-y-1">
+              <label for="cust-email" class="block text-sm font-semibold">Email <span class="font-normal text-xs"
+                  style="color: var(--gs-ink-secondary);">(Optional — for .ics calendar invite)</span></label>
+              <span id="email-hint" class="block text-xs" style="color: var(--gs-ink-secondary);">Leave blank if you
+                prefer WhatsApp reminders only.</span>
+              <input id="cust-email" name="email" type="email" class="gs-input" autocomplete="email" autocorrect="off"
+                autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-describedby="email-hint"
+                placeholder="amirul@example.com" />
+              <div class="gs-error-msg items-center gap-1"><span role="img" aria-label="Error">⚠️</span> Enter a valid
+                email like name@example.com.</div>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button type="button" onclick="goWizardStep(3)"
+                class="min-h-12 px-4 rounded-xl text-sm font-semibold border"
+                style="border-color: var(--gs-border-strong);">← Back</button>
+              <button id="btn-submit-booking" type="submit" class="flex-1 min-h-12 px-4 rounded-xl text-sm font-bold"
+                style="background: var(--gs-primary); color: var(--gs-primary-ink);">
+                Confirm Booking • RM 45.00
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- SUBVIEW B: BOOKING CONFIRMATION CARD (GS-8F3K) -->
+        <div id="booking-view-confirm" class="hidden p-4 space-y-4">
+          <div class="rounded-2xl border overflow-hidden shadow-sm"
+            style="background: var(--gs-surface); border-color: var(--gs-border);">
+            <div class="p-4 text-center" style="background: var(--gs-primary); color: #FFFFFF;">
+              <span id="confirm-status-pill"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2"
+                style="background: #E6F4EC; color: #0F5132;">
+                ✓ Booking Confirmed
+              </span>
+              <p class="text-xs uppercase tracking-widest opacity-80">Booking Reference</p>
+              <p class="font-mono-num text-3xl font-extrabold tracking-wider mt-0.5">GS-8F3K</p>
+            </div>
+
+            <div class="p-4 space-y-3 gs-ticket-notch text-sm">
+              <div class="flex justify-between gap-2">
+                <span style="color: var(--gs-ink-secondary);">Customer</span>
+                <span id="conf-cust" class="font-semibold text-right">Amirul Hakim (+60 12-849 3310)</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span style="color: var(--gs-ink-secondary);">Date &amp; Time</span>
+                <span id="conf-slot" class="font-semibold font-mono-num text-right">Today, 3:30 PM MYT</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span style="color: var(--gs-ink-secondary);">Barber</span>
+                <span id="conf-barber" class="font-semibold text-right">Ali (Master Fade)</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span style="color: var(--gs-ink-secondary);">Services</span>
+                <span id="conf-services" class="font-semibold text-right">Skin Fade + Beard Trim</span>
+              </div>
+              <div class="pt-2.5 border-t flex justify-between items-center" style="border-color: var(--gs-border);">
+                <span class="font-semibold">Pay at Counter</span>
+                <span id="conf-total" class="font-mono-num text-lg font-extrabold"
+                  style="color: var(--gs-brass-ink);">RM 65.00</span>
+              </div>
+              <p class="text-xs rounded-lg p-2.5" style="background: var(--gs-warn-bg); color: var(--gs-warn-ink);">
+                <strong>10-min grace policy:</strong> Please arrive on time. Unclaimed slots after 10 mins may be
+                released to walk-in customers.
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <button type="button" onclick="downloadDemoIcs()"
+              class="w-full min-h-12 rounded-xl text-sm font-bold flex items-center justify-center gap-2"
+              style="background: var(--gs-primary); color: var(--gs-primary-ink);">
+              <span aria-hidden="true">📅</span> Add to Calendar (.ics)
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="showToast('Attendance re-confirmed! Ali has been notified.')"
+                class="min-h-11 rounded-xl text-xs font-bold border"
+                style="background: var(--gs-success-bg); color: var(--gs-success-ink); border-color: var(--gs-success-ink);">
+                ✓ Confirm I'm Coming
+              </button>
+              <button type="button" onclick="document.getElementById('cancel-booking-dialog').showModal()"
+                class="min-h-11 rounded-xl text-xs font-bold border"
+                style="background: var(--gs-surface); color: var(--gs-danger-ink); border-color: var(--gs-danger-ink);">
+                ✕ Cancel Booking
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW C: LIVE QUEUE TICKET VIEW -->
+        <div id="booking-view-ticket" class="hidden p-4 space-y-4">
+          <div class="rounded-2xl overflow-hidden border shadow-sm"
+            style="border-color: var(--gs-border); background: var(--gs-surface);">
+            <div class="p-5 text-center" style="background: var(--gs-primary); color: #FFFFFF;">
+              <p class="text-xs uppercase tracking-widest opacity-80">Walk-In Queue Ticket</p>
+              <p class="font-display text-5xl font-extrabold font-mono-num mt-1" id="ticket-number">W-04</p>
+              <div class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold"
+                id="ticket-state-badge" style="background: #FEF3C7; color: #854D0E;">
+                ◷ Waiting in Queue
+              </div>
+            </div>
+
+            <div class="p-4 space-y-4">
+              <!-- Live Counters -->
+              <div class="grid grid-cols-2 gap-2.5 text-center">
+                <div class="rounded-xl p-3 border"
+                  style="background: var(--gs-surface-muted); border-color: var(--gs-border);">
+                  <p class="text-xs" style="color: var(--gs-ink-secondary);">Ahead of You</p>
+                  <p id="ticket-ahead" class="font-mono-num text-2xl font-extrabold mt-0.5">2</p>
+                </div>
+                <div class="rounded-xl p-3 border"
+                  style="background: var(--gs-surface-muted); border-color: var(--gs-border);">
+                  <p class="text-xs" style="color: var(--gs-ink-secondary);">Est. Wait</p>
+                  <p id="ticket-eta" class="font-mono-num text-2xl font-extrabold mt-0.5">~25m</p>
+                </div>
+              </div>
+
+              <!-- 3-Stage Queue Progress -->
+              <ol class="grid grid-cols-3 gap-1.5 text-center text-xs font-semibold">
+                <li id="qstage-1" class="p-2 rounded-lg"
+                  style="background: var(--gs-primary); color: var(--gs-primary-ink);">1. Waiting</li>
+                <li id="qstage-2" class="p-2 rounded-lg"
+                  style="background: var(--gs-surface-muted); color: var(--gs-ink-secondary);">2. Called</li>
+                <li id="qstage-3" class="p-2 rounded-lg"
+                  style="background: var(--gs-surface-muted); color: var(--gs-ink-secondary);">3. In Chair</li>
+              </ol>
+
+              <div class="text-xs space-y-1.5 pt-2 border-t" style="border-color: var(--gs-border);">
+                <div class="flex justify-between"><span style="color:var(--gs-ink-secondary);">Service</span><span
+                    class="font-semibold">Classic Scissor Cut (RM 35.00)</span></div>
+                <div class="flex justify-between"><span style="color:var(--gs-ink-secondary);">Barber</span><span
+                    class="font-semibold">Any Available (Est. Hafiz)</span></div>
+                <div class="flex justify-between"><span style="color:var(--gs-ink-secondary);">Checked in</span><span
+                    class="font-mono-num font-semibold">2:18 PM MYT</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="advanceQueueDemo()" class="min-h-11 px-3 rounded-xl text-xs font-bold"
+              style="background: var(--gs-brass); color: #FFFFFF;">
+              Simulate Next Turn →
+            </button>
+            <button type="button" onclick="showToast('You left queue #W-04. Spot released.')"
+              class="min-h-11 px-3 rounded-xl text-xs font-bold border"
+              style="border-color: var(--gs-danger-ink); color: var(--gs-danger-ink);">
+              Leave Queue
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- SCREEN 3: BARBER DAILY WORKSPACE (TABLET / MOBILE)    -->
+    <!-- ===================================================== -->
+    <section id="screen-barber" class="screen-panel hidden flex-col items-center">
+      <div class="w-full max-w-3xl gs-preview rounded-3xl border-2 shadow-xl overflow-hidden"
+        style="border-color: var(--gs-border);">
+        <!-- Top Staff Header -->
+        <div class="p-4 sm:px-6 border-b flex flex-wrap items-center justify-between gap-3"
+          style="background: var(--gs-surface); border-color: var(--gs-border);">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-sm"
+              style="background: #133A2E; color: #E09F3E;">AL</div>
+            <div>
+              <h2 class="font-display text-lg font-bold leading-tight">Ali's Chair Workspace</h2>
+              <p class="text-xs" style="color: var(--gs-ink-secondary);">Kedai Gunting Ali • Staff JWT • Thu, 25 Dec
+                (MYT)</p>
+            </div>
+          </div>
+
+          <!-- Clock-In / Clock-Out Toggle -->
+          <div class="flex items-center gap-2">
+            <button id="clock-toggle" type="button" aria-pressed="true" onclick="toggleClockIn()"
+              class="min-h-11 px-3.5 rounded-xl text-xs font-bold flex items-center gap-2 border transition-colors"
+              style="background: var(--gs-success-bg); color: var(--gs-success-ink); border-color: var(--gs-success-ink);">
+              <span id="clock-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-600" aria-hidden="true"></span>
+              <span id="clock-text">Clocked In • 10:02 AM</span>
+            </button>
+            <button type="button" onclick="openWalkInDrawer()"
+              class="min-h-11 px-3.5 rounded-xl text-xs font-bold shadow-sm"
+              style="background: var(--gs-primary); color: var(--gs-primary-ink);">
+              + Add Walk-In
+            </button>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-5">
+          <!-- Personal Earnings & Cuts Card -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+            <div class="rounded-2xl p-3.5 border"
+              style="background: var(--gs-surface); border-color: var(--gs-border);">
+              <p class="text-xs font-medium" style="color: var(--gs-ink-secondary);">My Cuts Today</p>
+              <p id="barber-cuts-count" class="font-display font-mono-num text-2xl sm:text-3xl font-bold mt-1">7</p>
+            </div>
+            <div class="rounded-2xl p-3.5 border"
+              style="background: var(--gs-surface); border-color: var(--gs-border);">
+              <p class="text-xs font-medium" style="color: var(--gs-ink-secondary);">My Sales (RM)</p>
+              <p id="barber-sales-rm" class="font-display font-mono-num text-xl sm:text-2xl font-bold mt-1">RM 315.00
+              </p>
+            </div>
+            <div class="rounded-2xl p-3.5 border"
+              style="background: var(--gs-brass-soft); border-color: var(--gs-brass);">
+              <p class="text-xs font-bold" style="color: var(--gs-brass-ink);">My Commission (45%)</p>
+              <p id="barber-comm-rm" class="font-display font-mono-num text-xl sm:text-2xl font-extrabold mt-1"
+                style="color: var(--gs-brass-ink);">RM 141.75</p>
+            </div>
+          </div>
+
+          <!-- Unified Queue & Scheduled Bookings Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display text-base font-bold">Today's Chair Feed</h3>
+            <div class="flex items-center gap-1.5 text-xs" role="group" aria-label="Filter visits">
+              <button type="button" onclick="filterBarberFeed('ALL')" data-bfilter="ALL"
+                class="bfilter-btn min-h-9 px-3 rounded-lg font-semibold border">All</button>
+              <button type="button" onclick="filterBarberFeed('BOOKING')" data-bfilter="BOOKING"
+                class="bfilter-btn min-h-9 px-3 rounded-lg font-semibold border">Bookings</button>
+              <button type="button" onclick="filterBarberFeed('WALKIN')" data-bfilter="WALKIN"
+                class="bfilter-btn min-h-9 px-3 rounded-lg font-semibold border">Walk-Ins</button>
+            </div>
+          </div>
+
+          <!-- Unified Visit List -->
+          <div id="barber-feed-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- SCREEN 4: OWNER ANALYTICS & MANAGEMENT (DESKTOP)      -->
+    <!-- ===================================================== -->
+    <section id="screen-owner" class="screen-panel hidden">
+      <div class="gs-preview rounded-3xl border-2 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-[240px_1fr]"
+        style="border-color: var(--gs-border);">
+        <!-- Heritage Pine Sidebar -->
+        <aside class="p-4 flex flex-col justify-between gap-6"
+          style="background: var(--gs-sidebar); color: var(--gs-sidebar-ink);">
+          <div>
+            <div class="flex items-center gap-2.5 px-2 pb-4 mb-3 border-b border-white/15">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center font-display font-extrabold text-sm"
+                style="background: #E09F3E; color: #1A1308;">GS</div>
+              <div class="min-w-0">
+                <p class="font-display font-bold text-sm truncate text-white">Kedai Gunting Ali</p>
+                <p class="text-xs truncate" style="color: var(--gs-sidebar-muted);">Owner Console</p>
+              </div>
+            </div>
+            <nav aria-label="Owner dashboard navigation">
+              <ul class="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
+                <li><button type="button" data-owner-nav="Overview"
+                    class="owner-nav-btn w-full min-h-10 px-3 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 whitespace-nowrap"><span>📊</span>
+                    Overview</button></li>
+                <li><button type="button" data-owner-nav="Barbers & Commissions"
+                    class="owner-nav-btn w-full min-h-10 px-3 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 whitespace-nowrap"><span>💈</span>
+                    Barbers &amp; Commissions</button></li>
+                <li><button type="button" data-owner-nav="Services Catalog"
+                    class="owner-nav-btn w-full min-h-10 px-3 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 whitespace-nowrap"><span>✂️</span>
+                    Services Catalog</button></li>
+                <li><button type="button" data-owner-nav="Attendance"
+                    class="owner-nav-btn w-full min-h-10 px-3 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 whitespace-nowrap"><span>🕒</span>
+                    Attendance</button></li>
+                <li><button type="button" data-owner-nav="Payouts"
+                    class="owner-nav-btn w-full min-h-10 px-3 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 whitespace-nowrap"><span>💵</span>
+                    Payouts</button></li>
+                <li><button type="button" data-owner-nav="Shop Settings"
+                    class="owner-nav-btn w-full min-h-10 px-3 rounded-xl text-left text-xs font-semibold flex items-center gap-2.5 whitespace-nowrap"><span>⚙️</span>
+                    Shop Settings</button></li>
+              </ul>
+            </nav>
+          </div>
+          <div class="hidden lg:block rounded-xl p-3 text-xs border border-white/15 bg-white/5">
+            <p class="font-semibold text-white">Financial Snapshots</p>
+            <p class="mt-1" style="color: var(--gs-sidebar-muted);">Prices &amp; commission rates lock at checkout
+              (<code>NUMERIC(10,2)</code>).</p>
+          </div>
+        </aside>
+
+        <!-- Main Analytics Content -->
+        <div class="p-4 sm:p-6 space-y-5 min-w-0">
+          <!-- Top Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="owner-page-title" class="font-display text-2xl font-bold">Overview Analytics</h2>
+              <p class="text-xs" style="color: var(--gs-ink-secondary);">Asia/Kuala_Lumpur • Cash + DuitNow QR
+                reconciled</p>
+            </div>
+            <!-- Period Switcher -->
+            <div class="inline-flex rounded-xl p-1 border text-xs"
+              style="background: var(--gs-surface); border-color: var(--gs-border);" role="group"
+              aria-label="Analytics timeframe">
+              <button type="button" data-period="daily"
+                class="period-btn min-h-9 px-3 rounded-lg font-semibold">Daily</button>
+              <button type="button" data-period="weekly"
+                class="period-btn min-h-9 px-3 rounded-lg font-semibold">Weekly</button>
+              <button type="button" data-period="monthly"
+                class="period-btn min-h-9 px-3 rounded-lg font-semibold">Monthly</button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <div class="rounded-2xl p-4 border" style="background: var(--gs-surface); border-color: var(--gs-border);">
+              <div class="flex items-center justify-between text-xs" style="color: var(--gs-ink-secondary);">
+                <span>Customers Served</span>
+                <span class="px-2 py-0.5 rounded-full font-semibold"
+                  style="background: var(--gs-success-bg); color: var(--gs-success-ink);" id="kpi-cust-delta">▲
+                  12%</span>
+              </div>
+              <p id="kpi-cust" class="font-display font-mono-num text-2xl font-bold mt-2">184</p>
+              <p id="kpi-cust-sub" class="text-xs mt-1" style="color: var(--gs-ink-muted);">112 bookings • 72 walk-ins
+              </p>
+            </div>
+
+            <div class="rounded-2xl p-4 border" style="background: var(--gs-surface); border-color: var(--gs-border);">
+              <div class="flex items-center justify-between text-xs" style="color: var(--gs-ink-secondary);">
+                <span>Gross Revenue</span>
+                <span class="px-2 py-0.5 rounded-full font-semibold"
+                  style="background: var(--gs-success-bg); color: var(--gs-success-ink);" id="kpi-rev-delta">▲
+                  9.4%</span>
+              </div>
+              <p id="kpi-rev" class="font-display font-mono-num text-2xl font-bold mt-2">RM 8,420.00</p>
+              <p id="kpi-rev-sub" class="text-xs mt-1" style="color: var(--gs-ink-muted);">64% DuitNow QR • 36% Cash</p>
+            </div>
+
+            <div class="rounded-2xl p-4 border"
+              style="background: var(--gs-brass-soft); border-color: var(--gs-brass);">
+              <div class="flex items-center justify-between text-xs font-semibold" style="color: var(--gs-brass-ink);">
+                <span>Commissions Owed</span>
+                <span>Pending</span>
+              </div>
+              <p id="kpi-comm" class="font-display font-mono-num text-2xl font-extrabold mt-2"
+                style="color: var(--gs-brass-ink);">RM 3,536.40</p>
+              <p class="text-xs mt-1" style="color: var(--gs-ink-secondary);">Across 4 active barbers</p>
+            </div>
+
+            <div class="rounded-2xl p-4 border" style="background: var(--gs-surface); border-color: var(--gs-border);">
+              <div class="flex items-center justify-between text-xs" style="color: var(--gs-ink-secondary);">
+                <span>No-Show Rate</span>
+                <span class="px-2 py-0.5 rounded-full font-semibold"
+                  style="background: var(--gs-success-bg); color: var(--gs-success-ink);">▼ 1.8%</span>
+              </div>
+              <p id="kpi-noshow" class="font-display font-mono-num text-2xl font-bold mt-2">4.2%</p>
+              <p class="text-xs mt-1" style="color: var(--gs-ink-muted);">Email + WhatsApp reminders active</p>
+            </div>
+          </div>
+
+          <!-- Revenue & Cuts Trend Chart (Accessible SVG Figure) -->
+          <figure class="rounded-2xl p-4 border" style="background: var(--gs-surface); border-color: var(--gs-border);">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="font-display text-base font-bold">Revenue (RM) &amp; Cuts Trend</h3>
+                <figcaption id="chart-caption" class="text-xs" style="color: var(--gs-ink-secondary);">Weekly revenue
+                  and total haircuts from Mon to Sun (KL time).</figcaption>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm inline-block"
+                    style="background: var(--gs-primary);"></span> Revenue (RM)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full inline-block"
+                    style="background: var(--gs-brass);"></span> Cuts</span>
+              </div>
+            </div>
+            <div id="owner-chart-container" class="w-full overflow-x-auto"></div>
+          </figure>
+
+          <!-- Per-Barber Performance & Payout Table (Container-query responsive) -->
+          <div class="rounded-2xl p-4 border" style="background: var(--gs-surface); border-color: var(--gs-border);">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 id="payout-table-caption" class="font-display text-base font-bold">Per-Barber Performance &amp;
+                Commission Payouts</h3>
+              <button type="button" onclick="showToast('Exported CSV commission report for Kedai Gunting Ali')"
+                class="min-h-9 px-3 rounded-lg text-xs font-semibold border"
+                style="border-color: var(--gs-border-strong);">Export CSV</button>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="payout-table-caption" class="gs-table-wrap">
+              <table class="gs-resp-table w-full text-left border-collapse text-sm">
+                <caption class="sr-only">Per-barber cuts, revenue, commission rate, owed RM payout, and settlement
+                  action</caption>
+                <thead>
+                  <tr class="border-b text-xs uppercase tracking-wider"
+                    style="border-color: var(--gs-border); color: var(--gs-ink-secondary);">
+                    <th scope="col" class="py-2.5 pr-3">Barber</th>
+                    <th scope="col" class="py-2.5 px-3">Cuts</th>
+                    <th scope="col" class="py-2.5 px-3">Revenue</th>
+                    <th scope="col" class="py-2.5 px-3">Rate</th>
+                    <th scope="col" class="py-2.5 px-3">Commission Owed</th>
+                    <th scope="col" class="py-2.5 px-3">Status</th>
+                    <th scope="col" class="py-2.5 pl-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="owner-payout-tbody" class="divide-y" style="border-color: var(--gs-border);"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- NATIVE <dialog> MODALS & DRAWERS (Modern Web Guidance)-->
+    <!-- ===================================================== -->
+
+    <!-- 1. Cancel Booking Confirmation Dialog -->
+    <dialog id="cancel-booking-dialog" closedby="any" aria-labelledby="cancel-title" class="gs-dialog">
+      <div class="gs-preview rounded-2xl border p-5 shadow-2xl space-y-4" style="border-color: var(--gs-border);">
+        <h2 id="cancel-title" class="font-display text-lg font-bold">Cancel Booking GS-8F3K?</h2>
+        <p class="text-sm" style="color: var(--gs-ink-secondary);">Your 3:30 PM slot with Ali will be immediately
+          released for other customers.</p>
+        <form method="dialog" class="flex justify-end gap-2 pt-2">
+          <!-- Safe action receives autofocus per Modern Web Guidance -->
+          <button value="keep" autofocus class="min-h-11 px-4 rounded-xl text-sm font-semibold border"
+            style="border-color: var(--gs-border-strong); color: var(--gs-ink);">Keep Booking</button>
+          <button value="cancel" class="min-h-11 px-4 rounded-xl text-sm font-bold text-white"
+            style="background: #991B1B;">Yes, Cancel</button>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- 2. Complete & Checkout Modal (CASH / DUITNOW_QR) -->
+    <dialog id="checkout-dialog" closedby="any" aria-labelledby="checkout-title" class="gs-dialog">
+      <div class="gs-preview rounded-2xl border p-5 shadow-2xl space-y-4" style="border-color: var(--gs-border);">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 id="checkout-title" class="font-display text-xl font-bold">Complete &amp; Checkout</h2>
+            <p id="checkout-subtitle" class="text-xs mt-0.5" style="color: var(--gs-ink-secondary);">Hakim • Skin Fade
+              &amp; Wash</p>
+          </div>
+          <button type="button" onclick="document.getElementById('checkout-dialog').close()"
+            aria-label="Close checkout dialog" class="min-w-9 min-h-9 rounded-lg border text-sm font-bold"
+            style="border-color: var(--gs-border);">✕</button>
+        </div>
+
+        <!-- Locked Catalog Price Breakdown -->
+        <div class="rounded-xl p-3.5 border space-y-1.5 text-sm"
+          style="background: var(--gs-surface-muted); border-color: var(--gs-border);">
+          <div class="flex justify-between">
+            <span id="checkout-item-name">Skin Fade &amp; Wash</span>
+            <span id="checkout-item-price" class="font-mono-num font-bold">RM 45.00</span>
+          </div>
+          <div class="flex justify-between text-xs pt-1.5 border-t"
+            style="border-color: var(--gs-border); color: var(--gs-ink-secondary);">
+            <span>Your Commission Snapshot (45%)</span>
+            <span id="checkout-commission" class="font-mono-num font-semibold" style="color: var(--gs-brass-ink);">+ RM
+              20.25</span>
+          </div>
+        </div>
+
+        <!-- Payment Method Selection -->
+        <fieldset class="space-y-2">
+          <legend class="text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--gs-ink-secondary);">
+            Counter Payment Method</legend>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="paymethod" value="CASH" class="sr-only peer" checked
+                onchange="updateCheckoutMethod('CASH')" />
+              <div
+                class="p-3.5 rounded-xl border-2 border-(--gs-border) text-center transition-all peer-checked:border-[#133A2E]"
+                style="background: var(--gs-surface);">
+                <div class="text-xl mb-1" aria-hidden="true">💵</div>
+                <p class="text-sm font-bold">CASH</p>
+                <p class="text-xs" style="color: var(--gs-ink-secondary);">Counter drawer</p>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="paymethod" value="DUITNOW_QR" class="sr-only peer"
+                onchange="updateCheckoutMethod('DUITNOW_QR')" />
+              <div
+                class="p-3.5 rounded-xl border-2 border-(--gs-border) text-center transition-all peer-checked:border-duitnow"
+                style="background: var(--gs-surface);">
+                <div class="inline-block px-2 py-0.5 rounded-md text-xs font-extrabold text-white mb-1"
+                  style="background: #B81853;">DuitNow</div>
+                <p class="text-sm font-bold">DUITNOW QR</p>
+                <p class="text-xs" style="color: var(--gs-ink-secondary);">Instant transfer</p>
+              </div>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- DuitNow QR helper hint -->
+        <div id="duitnow-qr-panel" class="hidden rounded-xl p-3 border text-xs items-center gap-3"
+          style="background: var(--gs-duitnow-soft); border-color: var(--gs-duitnow); color: var(--gs-duitnow-ink);">
+          <div
+            class="w-11 h-11 rounded-lg bg-white p-1 shrink-0 flex items-center justify-center font-mono-num text-xs font-bold text-black border">
+            QR</div>
+          <p>Verify customer's bank receipt shows <strong>KEDAI GUNTING ALI</strong> before tapping confirm.</p>
+        </div>
+
+        <button id="btn-confirm-checkout" type="button" onclick="confirmCheckout()"
+          class="w-full min-h-12 rounded-xl text-sm font-bold"
+          style="background: var(--gs-primary); color: var(--gs-primary-ink);">
+          Record Payment • RM 45.00
+        </button>
+      </div>
+    </dialog>
+
+    <!-- 3. Quick "+ Add Walk-In" Slide-Over Drawer (Native <dialog>) -->
+    <dialog id="walkin-drawer" closedby="any" aria-labelledby="walkin-title" class="gs-drawer">
+      <div class="gs-preview h-full flex flex-col border-l shadow-2xl" style="border-color: var(--gs-border);">
+        <div class="p-4 border-b flex items-center justify-between"
+          style="background: var(--gs-surface); border-color: var(--gs-border);">
+          <div>
+            <h2 id="walkin-title" class="font-display text-lg font-bold">Add Walk-In Customer</h2>
+            <p class="text-xs" style="color: var(--gs-ink-secondary);">Catalog prices only — no manual price entry</p>
+          </div>
+          <button type="button" onclick="document.getElementById('walkin-drawer').close()"
+            aria-label="Close add walk-in drawer" autofocus class="min-w-10 min-h-10 rounded-xl border font-bold"
+            style="border-color: var(--gs-border);">✕</button>
+        </div>
+
+        <form id="walkin-form" onsubmit="submitWalkIn(event)" class="flex-1 overflow-y-auto p-4 space-y-4">
+          <div class="space-y-1">
+            <label for="wi-name" class="block text-sm font-semibold">Customer Name <span aria-hidden="true"
+                style="color:var(--gs-danger-ink);">*</span></label>
+            <input id="wi-name" type="text" required class="gs-input" placeholder="e.g. Faizal" />
+          </div>
+          <div class="space-y-1">
+            <label for="wi-phone" class="block text-sm font-semibold">Phone (+60) <span class="text-xs font-normal"
+                style="color:var(--gs-ink-secondary);">(Optional for WhatsApp ping)</span></label>
+            <input id="wi-phone" type="tel" inputmode="tel" class="gs-input font-mono-num"
+              placeholder="+60 11-2345 6789" />
+          </div>
+
+          <fieldset class="space-y-2">
+            <legend class="text-sm font-semibold mb-1">Select Catalog Service(s) <span aria-hidden="true"
+                style="color:var(--gs-danger-ink);">*</span></legend>
+            <div id="walkin-catalog-list" class="space-y-2"></div>
+          </fieldset>
+        </form>
+
+        <div class="p-4 border-t space-y-2" style="background: var(--gs-surface); border-color: var(--gs-border);">
+          <div class="flex justify-between text-sm font-bold">
+            <span>Estimated Total</span>
+            <span id="walkin-total" class="font-mono-num">RM 35.00 • 30 min</span>
+          </div>
+          <button type="submit" form="walkin-form" class="w-full min-h-12 rounded-xl text-sm font-bold"
+            style="background: var(--gs-primary); color: var(--gs-primary-ink);">
+            Add to Live Queue
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+  </main>
+
+  <script>
+    /* ================= DATA MODEL ================= */
+    const SERVICES = [
+      { id: 's1', name: 'Classic Scissor Cut', cat: 'HAIRCUT', price: 35.00, mins: 30, desc: 'Tailored scissor trim, neckline taper & tonic finish.' },
+      { id: 's2', name: 'Skin Fade & Wash', cat: 'HAIRCUT', price: 45.00, mins: 45, desc: 'Precision zero-fade, refreshing wash & matte clay style.' },
+      { id: 's3', name: 'Hot Towel Beard Sculpt', cat: 'BEARD', price: 25.00, mins: 20, desc: 'Straight-razor line-up with eucalyptus steam towel.' },
+      { id: 's4', name: 'Bangsar Boss Combo', cat: 'COMBO', price: 65.00, mins: 60, desc: 'Skin Fade + Hot Towel Beard Sculpt + scalp massage.' },
+      { id: 's5', name: 'Father & Son Cut', cat: 'COMBO', price: 60.00, mins: 55, desc: 'Two classic cuts back-to-back with any barber.' }
+    ];
+
+    let barberVisits = [
+      { id: 'v1', type: 'WALKIN', code: '#W-03', name: 'Hakim Razak', phone: '+60129910421', service: 'Skin Fade & Wash', price: 45.00, mins: 45, time: 'Started 2:10 PM', status: 'IN_CHAIR' },
+      { id: 'v2', type: 'BOOKING', code: 'GS-8F3K', name: 'Amirul Hakim', phone: '+60128493310', service: 'Bangsar Boss Combo', price: 65.00, mins: 60, time: '2:30 PM Slot', status: 'CALLED', grace: '06:42 left' },
+      { id: 'v3', type: 'WALKIN', code: '#W-04', name: 'Danish Irfan', phone: '+60174401922', service: 'Classic Scissor Cut', price: 35.00, mins: 30, time: 'Joined 2:18 PM', status: 'WAITING' },
+      { id: 'v4', type: 'BOOKING', code: 'GS-9M2P', name: 'Kevin Tan', phone: '+60163208819', service: 'Hot Towel Beard Sculpt', price: 25.00, mins: 20, time: '3:30 PM Slot', status: 'CONFIRMED' }
+    ];
+
+    const OWNER_DATA = {
+      daily: {
+        cust: '28', custDelta: '▲ 14%', custSub: '17 bookings • 11 walk-ins',
+        rev: 'RM 1,290.00', revDelta: '▲ 11%', revSub: '68% DuitNow QR • 32% Cash',
+        comm: 'RM 541.80', noshow: '3.6%',
+        caption: 'Hourly revenue (RM) and cuts today from 10 AM to 8 PM (MYT).',
+        points: [
+          { lbl: '10AM', rev: 115, cuts: 3 }, { lbl: '12PM', rev: 210, cuts: 5 },
+          { lbl: '2PM', rev: 245, cuts: 5 }, { lbl: '4PM', rev: 195, cuts: 4 },
+          { lbl: '6PM', rev: 310, cuts: 7 }, { lbl: '8PM', rev: 215, cuts: 4 }
+        ],
+        barbers: [
+          { name: 'Ali', cuts: 9, rev: 440, rate: 45, status: 'Pending' },
+          { name: 'Hafiz', cuts: 8, rev: 365, rate: 40, status: 'Pending' },
+          { name: 'Rizal', cuts: 6, rev: 270, rate: 40, status: 'Paid' },
+          { name: 'Danial', cuts: 5, rev: 215, rate: 35, status: 'Pending' }
+        ]
+      },
+      weekly: {
+        cust: '184', custDelta: '▲ 12%', custSub: '112 bookings • 72 walk-ins',
+        rev: 'RM 8,420.00', revDelta: '▲ 9.4%', revSub: '64% DuitNow QR • 36% Cash',
+        comm: 'RM 3,536.40', noshow: '4.2%',
+        caption: 'Daily revenue (RM) and haircuts across Mon–Sun (Asia/Kuala_Lumpur).',
+        points: [
+          { lbl: 'Mon', rev: 820, cuts: 19 }, { lbl: 'Tue', rev: 790, cuts: 18 },
+          { lbl: 'Wed', rev: 960, cuts: 22 }, { lbl: 'Thu', rev: 1120, cuts: 25 },
+          { lbl: 'Fri', rev: 1480, cuts: 32 }, { lbl: 'Sat', rev: 1840, cuts: 39 },
+          { lbl: 'Sun', rev: 1410, cuts: 29 }
+        ],
+        barbers: [
+          { name: 'Ali', cuts: 58, rev: 2890, rate: 45, status: 'Pending' },
+          { name: 'Hafiz', cuts: 49, rev: 2240, rate: 40, status: 'Pending' },
+          { name: 'Rizal', cuts: 44, rev: 1950, rate: 40, status: 'Paid' },
+          { name: 'Danial', cuts: 33, rev: 1340, rate: 35, status: 'Pending' }
+        ]
+      },
+      monthly: {
+        cust: '762', custDelta: '▲ 18%', custSub: '458 bookings • 304 walk-ins',
+        rev: 'RM 34,890.00', revDelta: '▲ 15%', revSub: '66% DuitNow QR • 34% Cash',
+        comm: 'RM 14,653.80', noshow: '3.9%',
+        caption: 'Weekly revenue (RM) and haircuts across December 2026.',
+        points: [
+          { lbl: 'Wk 1', rev: 7850, cuts: 172 }, { lbl: 'Wk 2', rev: 8420, cuts: 184 },
+          { lbl: 'Wk 3', rev: 8910, cuts: 196 }, { lbl: 'Wk 4', rev: 9710, cuts: 210 }
+        ],
+        barbers: [
+          { name: 'Ali', cuts: 240, rev: 11880, rate: 45, status: 'Pending' },
+          { name: 'Hafiz', cuts: 204, rev: 9320, rate: 40, status: 'Paid' },
+          { name: 'Rizal', cuts: 182, rev: 8110, rate: 40, status: 'Paid' },
+          { name: 'Danial', cuts: 136, rev: 5580, rate: 35, status: 'Pending' }
+        ]
+      }
+    };
+
+    /* ================= STATE ================= */
+    let currentScreen = 'landing';
+    let landingCat = 'ALL';
+    let selectedServiceIds = new Set(['s2']);
+    let selectedDate = 'Today, 25 Dec';
+    let selectedSlot = '3:30 PM';
+    let queueDemoStage = 1;
+    let barberFilter = 'ALL';
+    let activeCheckoutVisitId = null;
+    let barberCutsToday = 7;
+    let barberSalesToday = 315.00;
+    let ownerPeriod = 'weekly';
+    let clockedIn = true;
+
+    /* ================= HELPERS ================= */
+    const rm = (n) => 'RM ' + Number(n).toFixed(2);
+
+    function showToast(msg) {
+      const region = document.getElementById('toast-region');
+      const el = document.createElement('div');
+      el.className = 'mb-2 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg border transition-opacity';
+      el.style.background = '#133A2E';
+      el.style.color = '#FFFFFF';
+      el.style.borderColor = '#E09F3E';
+      el.textContent = msg;
+      region.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2800);
+    }
+
+    /* ================= SCREEN SWITCHING ================= */
+    function switchScreen(name) {
+      currentScreen = name;
+      document.querySelectorAll('.screen-panel').forEach(p => {
+        p.classList.add('hidden');
+        if (p.id !== 'screen-owner') p.classList.remove('flex');
+      });
+      const target = document.getElementById('screen-' + name);
+      target.classList.remove('hidden');
+      if (name !== 'owner') target.classList.add('flex');
+
+      document.querySelectorAll('.screen-tab').forEach(btn => {
+        const active = btn.dataset.screen === name;
+        btn.className = 'screen-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ' +
+          (active ? 'bg-(--primary) text-(--primary-foreground)' : 'text-(--muted-foreground) hover:text-(--foreground)');
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+    }
+
+    document.querySelectorAll('.screen-tab').forEach(b => b.addEventListener('click', () => switchScreen(b.dataset.screen)));
+
+    /* ================= SCREEN 1: LANDING ================= */
+    function renderLandingServices() {
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        const active = btn.dataset.cat === landingCat;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.style.background = active ? 'var(--gs-primary)' : 'var(--gs-surface)';
+        btn.style.color = active ? 'var(--gs-primary-ink)' : 'var(--gs-ink)';
+        btn.style.borderColor = active ? 'var(--gs-primary)' : 'var(--gs-border)';
+      });
+
+      const list = document.getElementById('landing-services-list');
+      const filtered = landingCat === 'ALL' ? SERVICES : SERVICES.filter(s => s.cat === landingCat);
+      list.innerHTML = filtered.map(s => `
+        <li class="rounded-2xl p-3.5 border flex items-start justify-between gap-3" style="background: var(--gs-surface); border-color: var(--gs-border);">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-bold">${s.name}</span>
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-md" style="background: var(--gs-surface-muted); color: var(--gs-ink-secondary);">${s.cat}</span>
+            </div>
+            <p class="text-xs" style="color: var(--gs-ink-secondary);">${s.desc}</p>
+            <p class="text-xs font-mono-num font-medium" style="color: var(--gs-ink-muted);">⏱ ${s.mins} mins</p>
+          </div>
+          <div class="text-right shrink-0 flex flex-col items-end gap-2">
+            <span class="font-mono-num text-sm font-extrabold" style="color: var(--gs-brass-ink);">${rm(s.price)}</span>
+            <button type="button" onclick="quickBookService('${s.id}')" class="min-h-9 px-3 rounded-lg text-xs font-bold border" style="border-color: var(--gs-primary); color: var(--gs-ink);">Book</button>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    document.querySelectorAll('.cat-pill').forEach(btn => {
+      btn.addEventListener('click', () => { landingCat = btn.dataset.cat; renderLandingServices(); });
+    });
+
+    function quickBookService(id) {
+      selectedServiceIds = new Set([id]);
+      renderWizardServices();
+      switchScreen('booking');
+      setBookingTab('wizard');
+      goWizardStep(1);
+    }
+
+    /* ================= SCREEN 2: BOOKING & QUEUE ================= */
+    function setBookingTab(tab) {
+      ['wizard', 'confirm', 'ticket'].forEach(t => {
+        document.getElementById('booking-view-' + t).classList.toggle('hidden', t !== tab);
+        const b = document.getElementById('btab-' + t);
+        b.className = 'px-3 py-1.5 rounded-lg font-semibold ' + (t === tab ? 'bg-(--primary) text-(--primary-foreground)' : 'text-(--muted-foreground)');
+      });
+    }
+
+    function renderWizardServices() {
+      const container = document.getElementById('wizard-services-checkboxes');
+      container.innerHTML = SERVICES.map(s => {
+        const checked = selectedServiceIds.has(s.id);
+        return `
+          <label class="flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer min-h-14" style="background: var(--gs-surface); border-color: ${checked ? 'var(--gs-primary)' : 'var(--gs-border)'};">
+            <div class="flex items-center gap-3 min-w-0">
+              <input type="checkbox" value="${s.id}" ${checked ? 'checked' : ''} onchange="toggleWizardService('${s.id}')" class="w-4 h-4 accent-[#133A2E]" />
+              <div class="min-w-0">
+                <p class="text-sm font-bold truncate">${s.name}</p>
+                <p class="text-xs font-mono-num" style="color: var(--gs-ink-secondary);">${s.mins} mins • ${s.cat}</p>
+              </div>
+            </div>
+            <span class="font-mono-num text-sm font-bold shrink-0" style="color: var(--gs-brass-ink);">${rm(s.price)}</span>
+          </label>
+        `;
+      }).join('');
+      updateWizardTotal();
+    }
+
+    function toggleWizardService(id) {
+      if (selectedServiceIds.has(id) && selectedServiceIds.size > 1) selectedServiceIds.delete(id);
+      else selectedServiceIds.add(id);
+      renderWizardServices();
+    }
+
+    function getSelectedTotals() {
+      let total = 0, mins = 0, names = [];
+      SERVICES.forEach(s => { if (selectedServiceIds.has(s.id)) { total += s.price; mins += s.mins; names.push(s.name); } });
+      return { total, mins, names };
+    }
+
+    function updateWizardTotal() {
+      const { total, mins } = getSelectedTotals();
+      document.getElementById('wizard-summary-text').textContent = `${rm(total)} • ${mins} min`;
+      document.getElementById('btn-submit-booking').textContent = `Confirm Booking • ${rm(total)}`;
+    }
+
+    function goWizardStep(step) {
+      [1, 2, 3, 4].forEach(n => {
+        const el = document.getElementById('wizard-step-' + n);
+        el.classList.toggle('hidden', n !== step);
+        const pill = document.querySelector(`.step-pill[data-step="${n}"]`);
+        if (n === step) {
+          pill.setAttribute('aria-current', 'step');
+          pill.style.background = 'var(--gs-primary)';
+          pill.style.color = 'var(--gs-primary-ink)';
+        } else if (n < step) {
+          pill.removeAttribute('aria-current');
+          pill.style.background = 'var(--gs-success-bg)';
+          pill.style.color = 'var(--gs-success-ink)';
+        } else {
+          pill.removeAttribute('aria-current');
+          pill.style.background = 'var(--gs-surface-muted)';
+          pill.style.color = 'var(--gs-ink-secondary)';
+        }
+      });
+      const heading = document.querySelector(`#wizard-step-${step} h2`);
+      if (heading) heading.focus();
+      if (step === 3) renderSlots();
+    }
+
+    function renderSlots() {
+      document.querySelectorAll('.date-btn').forEach(b => {
+        const active = b.dataset.date === selectedDate;
+        b.style.background = active ? 'var(--gs-primary)' : 'var(--gs-surface)';
+        b.style.color = active ? 'var(--gs-primary-ink)' : 'var(--gs-ink)';
+        b.style.borderColor = active ? 'var(--gs-primary)' : 'var(--gs-border)';
+      });
+      const slots = [
+        { t: '2:45 PM', free: false }, { t: '3:30 PM', free: true }, { t: '4:15 PM', free: true },
+        { t: '5:00 PM', free: true }, { t: '6:15 PM', free: false }, { t: '7:00 PM', free: true }
+      ];
+      document.getElementById('slot-grid').innerHTML = slots.map(sl => {
+        const active = sl.t === selectedSlot && sl.free;
+        return `<button type="button" ${sl.free ? '' : 'disabled'} onclick="selectSlot('${sl.t}')" class="min-h-11 rounded-xl text-xs font-mono-num font-bold border transition-colors ${sl.free ? '' : 'opacity-40 line-through cursor-not-allowed'}" style="background:${active ? 'var(--gs-primary)' : 'var(--gs-surface)'}; color:${active ? 'var(--gs-primary-ink)' : 'var(--gs-ink)'}; border-color:${active ? 'var(--gs-primary)' : 'var(--gs-border)'};">${sl.t}</button>`;
+      }).join('');
+    }
+
+    document.querySelectorAll('.date-btn').forEach(b => b.addEventListener('click', () => { selectedDate = b.dataset.date; renderSlots(); }));
+    function selectSlot(t) { selectedSlot = t; renderSlots(); }
+
+    function submitBooking(e) {
+      e.preventDefault();
+      const name = document.getElementById('cust-name').value.trim();
+      const phone = document.getElementById('cust-phone').value.trim();
+      const barber = document.querySelector('input[name="barber"]:checked')?.value || 'Any Available';
+      const { total, names } = getSelectedTotals();
+      document.getElementById('conf-cust').textContent = `${name} (${phone})`;
+      document.getElementById('conf-slot').textContent = `${selectedDate}, ${selectedSlot} MYT`;
+      document.getElementById('conf-barber').textContent = barber;
+      document.getElementById('conf-services').textContent = names.join(' + ');
+      document.getElementById('conf-total').textContent = rm(total);
+      setBookingTab('confirm');
+      showToast('Booking GS-8F3K created! Calendar invite ready.');
+    }
+
+    function downloadDemoIcs() {
+      const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GuntingSini//MY//EN',
+        'BEGIN:VEVENT', 'SUMMARY:Haircut at Kedai Gunting Ali (GS-8F3K)',
+        'LOCATION:14, Jalan Telawi 3, Bangsar, 59100 Kuala Lumpur',
+        'DESCRIPTION:Booking Ref GS-8F3K. Pay at counter (Cash / DuitNow QR).',
+        'DTSTART:20261225T073000Z', 'DTEND:20261225T081500Z', 'END:VEVENT', 'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'GuntingSini-GS-8F3K.ics'; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded GuntingSini-GS-8F3K.ics');
+    }
+
+    document.getElementById('cancel-booking-dialog').addEventListener('close', (e) => {
+      if (e.target.returnValue === 'cancel') {
+        const pill = document.getElementById('confirm-status-pill');
+        pill.textContent = '✕ Booking Cancelled';
+        pill.style.background = '#FEE2E2';
+        pill.style.color = '#991B1B';
+        showToast('Booking GS-8F3K has been cancelled.');
+      }
+      e.target.returnValue = '';
+    });
+
+    function advanceQueueDemo() {
+      queueDemoStage = queueDemoStage >= 3 ? 1 : queueDemoStage + 1;
+      const badge = document.getElementById('ticket-state-badge');
+      const ahead = document.getElementById('ticket-ahead');
+      const eta = document.getElementById('ticket-eta');
+      const stages = [1, 2, 3].map(i => document.getElementById('qstage-' + i));
+      stages.forEach((s, idx) => {
+        const active = idx + 1 <= queueDemoStage;
+        s.style.background = active ? 'var(--gs-primary)' : 'var(--gs-surface-muted)';
+        s.style.color = active ? 'var(--gs-primary-ink)' : 'var(--gs-ink-secondary)';
+      });
+      if (queueDemoStage === 1) {
+        badge.textContent = '◷ Waiting in Queue'; badge.style.background = '#FEF3C7'; badge.style.color = '#854D0E';
+        ahead.textContent = '2'; eta.textContent = '~25m';
+      } else if (queueDemoStage === 2) {
+        badge.textContent = '🔔 You Are Called! (10m Grace)'; badge.style.background = '#E0F2FE'; badge.style.color = '#0F4C5C';
+        ahead.textContent = '0'; eta.textContent = 'Now';
+        showToast('Chair #2 (Hafiz) is calling ticket #W-04!');
+      } else {
+        badge.textContent = '✂️ In Chair with Hafiz'; badge.style.background = '#E6F4EC'; badge.style.color = '#0F5132';
+        ahead.textContent = '—'; eta.textContent = 'Active';
+      }
+    }
+
+    /* ================= SCREEN 3: BARBER WORKSPACE ================= */
+    function toggleClockIn() {
+      clockedIn = !clockedIn;
+      const btn = document.getElementById('clock-toggle');
+      const dot = document.getElementById('clock-dot');
+      const txt = document.getElementById('clock-text');
+      btn.setAttribute('aria-pressed', String(clockedIn));
+      if (clockedIn) {
+        btn.style.background = 'var(--gs-success-bg)'; btn.style.color = 'var(--gs-success-ink)'; btn.style.borderColor = 'var(--gs-success-ink)';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-600';
+        txt.textContent = 'Clocked In • 10:02 AM';
+        showToast('Clocked in. You are now visible for walk-in assignments.');
+      } else {
+        btn.style.background = 'var(--gs-surface-muted)'; btn.style.color = 'var(--gs-ink-secondary)'; btn.style.borderColor = 'var(--gs-border-strong)';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-stone-500';
+        txt.textContent = 'Clocked Out • Off Duty';
+        showToast('Clocked out for today. Attendance log updated.');
+      }
+    }
+
+    function filterBarberFeed(f) {
+      barberFilter = f;
+      renderBarberFeed();
+    }
+
+    function renderBarberFeed() {
+      document.querySelectorAll('.bfilter-btn').forEach(b => {
+        const active = b.dataset.bfilter === barberFilter;
+        b.style.background = active ? 'var(--gs-primary)' : 'var(--gs-surface)';
+        b.style.color = active ? 'var(--gs-primary-ink)' : 'var(--gs-ink)';
+        b.style.borderColor = active ? 'var(--gs-primary)' : 'var(--gs-border)';
+      });
+
+      const list = document.getElementById('barber-feed-list');
+      const items = barberFilter === 'ALL' ? barberVisits : barberVisits.filter(v => v.type === barberFilter);
+
+      list.innerHTML = items.map(v => {
+        let statusPill = '';
+        if (v.status === 'IN_CHAIR') statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:var(--gs-info-bg);color:var(--gs-info-ink);">✂️ In Chair</span>`;
+        else if (v.status === 'CALLED') statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:var(--gs-warn-bg);color:var(--gs-warn-ink);">🔔 Called • 10m Grace (${v.grace || '09:50'})</span>`;
+        else if (v.status === 'WAITING') statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:var(--gs-surface-muted);color:var(--gs-ink-secondary);">◷ Walk-In Waiting</span>`;
+        else if (v.status === 'CONFIRMED') statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:var(--gs-success-bg);color:var(--gs-success-ink);">✓ Scheduled</span>`;
+        else if (v.status === 'COMPLETED') statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:var(--gs-success-bg);color:var(--gs-success-ink);">✓ Paid (${v.method})</span>`;
+        else if (v.status === 'NO_SHOW') statusPill = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:var(--gs-danger-bg);color:var(--gs-danger-ink);">✕ No-Show</span>`;
+
+        const typeTag = v.type === 'BOOKING'
+          ? `<span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded-md" style="background:var(--gs-brass-soft);color:var(--gs-brass-ink);">${v.code}</span>`
+          : `<span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded-md" style="background:var(--gs-surface-muted);color:var(--gs-ink);">${v.code}</span>`;
+
+        let actions = '';
+        if (v.status === 'IN_CHAIR') {
+          actions = `<button type="button" onclick="openCheckout('${v.id}')" class="min-h-10 px-3.5 rounded-xl text-xs font-bold" style="background:var(--gs-primary);color:var(--gs-primary-ink);">Complete &amp; Checkout (${rm(v.price)})</button>`;
+        } else if (v.status === 'CALLED') {
+          actions = `
+            <button type="button" onclick="updateVisitStatus('${v.id}','IN_CHAIR')" class="min-h-10 px-3.5 rounded-xl text-xs font-bold" style="background:var(--gs-primary);color:var(--gs-primary-ink);">Start Cut</button>
+            <button type="button" onclick="updateVisitStatus('${v.id}','NO_SHOW')" class="min-h-10 px-3.5 rounded-xl text-xs font-bold border" style="border-color:var(--gs-danger-ink);color:var(--gs-danger-ink);">No-Show</button>
+            <button type="button" onclick="pingWhatsApp('${v.name}','${v.phone}','${v.code}')" class="min-h-10 px-3 rounded-xl text-xs font-bold" style="background:var(--gs-wa-soft);color:var(--gs-wa-ink);">💬 Remind on WhatsApp</button>
+          `;
+        } else if (v.status === 'WAITING' || v.status === 'CONFIRMED') {
+          actions = `
+            <button type="button" onclick="updateVisitStatus('${v.id}','CALLED')" class="min-h-10 px-3.5 rounded-xl text-xs font-bold" style="background:var(--gs-brass);color:#FFFFFF;">Call Next</button>
+            <button type="button" onclick="pingWhatsApp('${v.name}','${v.phone}','${v.code}')" class="min-h-10 px-3 rounded-xl text-xs font-bold" style="background:var(--gs-wa-soft);color:var(--gs-wa-ink);">💬 Remind on WhatsApp</button>
+          `;
+        }
+
+        return `
+          <article class="rounded-2xl p-4 border space-y-3" style="background: var(--gs-surface); border-color: ${v.status === 'IN_CHAIR' ? 'var(--gs-primary)' : 'var(--gs-border)'};">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${typeTag}
+                  <h4 class="text-sm font-bold">${v.name}</h4>
+                  ${statusPill}
+                </div>
+                <p class="text-xs" style="color: var(--gs-ink-secondary);">${v.service} • ${v.mins} min • <span class="font-mono-num">${v.time}</span></p>
+              </div>
+              <span class="font-mono-num text-sm font-extrabold" style="color: var(--gs-brass-ink);">${rm(v.price)}</span>
+            </div>
+            ${actions ? `<div class="flex flex-wrap items-center gap-2 pt-1">${actions}</div>` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function updateVisitStatus(id, nextStatus) {
+      const v = barberVisits.find(x => x.id === id);
+      if (!v) return;
+      v.status = nextStatus;
+      if (nextStatus === 'CALLED') v.grace = '10:00 left';
+      renderBarberFeed();
+      showToast(`${v.name} (${v.code}) updated to ${nextStatus.replace('_', ' ')}.`);
+    }
+
+    function pingWhatsApp(name, phone, code) {
+      showToast(`Opened wa.me/${phone.replace(/[^0-9]/g, '')} reminder for ${name} (${code})`);
+    }
+
+    function openCheckout(id) {
+      activeCheckoutVisitId = id;
+      const v = barberVisits.find(x => x.id === id);
+      if (!v) return;
+      document.getElementById('checkout-subtitle').textContent = `${v.name} (${v.code}) • ${v.mins} mins`;
+      document.getElementById('checkout-item-name').textContent = v.service;
+      document.getElementById('checkout-item-price').textContent = rm(v.price);
+      document.getElementById('checkout-commission').textContent = `+ ${rm(v.price * 0.45)}`;
+      document.getElementById('btn-confirm-checkout').textContent = `Record Payment • ${rm(v.price)}`;
+      document.getElementById('checkout-dialog').showModal();
+    }
+
+    function updateCheckoutMethod(m) {
+      const panel = document.getElementById('duitnow-qr-panel');
+      const show = m === 'DUITNOW_QR';
+      panel.classList.toggle('hidden', !show);
+      panel.classList.toggle('flex', show);
+    }
+
+    function confirmCheckout() {
+      const v = barberVisits.find(x => x.id === activeCheckoutVisitId);
+      const method = document.querySelector('input[name="paymethod"]:checked')?.value || 'CASH';
+      if (v) {
+        v.status = 'COMPLETED';
+        v.method = method === 'DUITNOW_QR' ? 'DuitNow QR' : 'Cash';
+        barberCutsToday += 1;
+        barberSalesToday += v.price;
+        document.getElementById('barber-cuts-count').textContent = String(barberCutsToday);
+        document.getElementById('barber-sales-rm').textContent = rm(barberSalesToday);
+        document.getElementById('barber-comm-rm').textContent = rm(barberSalesToday * 0.45);
+        renderBarberFeed();
+        showToast(`Payment recorded (${rm(v.price)} via ${v.method}). Commission snapshot locked.`);
+      }
+      document.getElementById('checkout-dialog').close();
+    }
+
+    /* Quick Walk-In Drawer */
+    function openWalkInDrawer() {
+      const container = document.getElementById('walkin-catalog-list');
+      container.innerHTML = SERVICES.map((s, idx) => `
+        <label class="flex items-center justify-between gap-2 p-3 rounded-xl border cursor-pointer min-h-13" style="background: var(--gs-surface); border-color: var(--gs-border);">
+          <div class="flex items-center gap-2.5">
+            <input type="checkbox" name="wi_svc" value="${s.id}" ${idx === 0 ? 'checked' : ''} onchange="updateWalkInTotal()" class="w-4 h-4 accent-[#133A2E]" />
+            <div>
+              <p class="text-sm font-semibold">${s.name}</p>
+              <p class="text-xs font-mono-num" style="color:var(--gs-ink-secondary);">${s.mins} min</p>
+            </div>
+          </div>
+          <span class="font-mono-num text-xs font-bold" style="color:var(--gs-brass-ink);">${rm(s.price)}</span>
+        </label>
+      `).join('');
+      updateWalkInTotal();
+      document.getElementById('walkin-drawer').showModal();
+    }
+
+    function updateWalkInTotal() {
+      const checked = [...document.querySelectorAll('input[name="wi_svc"]:checked')].map(i => SERVICES.find(s => s.id === i.value));
+      const price = checked.reduce((a, s) => a + s.price, 0);
+      const mins = checked.reduce((a, s) => a + s.mins, 0);
+      document.getElementById('walkin-total').textContent = `${rm(price)} • ${mins} min`;
+    }
+
+    function submitWalkIn(e) {
+      e.preventDefault();
+      const name = document.getElementById('wi-name').value.trim();
+      const phone = document.getElementById('wi-phone').value.trim() || '+60120000000';
+      const checked = [...document.querySelectorAll('input[name="wi_svc"]:checked')].map(i => SERVICES.find(s => s.id === i.value));
+      if (!checked.length) { showToast('Please select at least one catalog service.'); return; }
+      const price = checked.reduce((a, s) => a + s.price, 0);
+      const mins = checked.reduce((a, s) => a + s.mins, 0);
+      barberVisits.push({
+        id: 'v' + Date.now(), type: 'WALKIN', code: '#W-0' + (barberVisits.length + 2),
+        name, phone, service: checked.map(s => s.name).join(' + '),
+        price, mins, time: 'Just added', status: 'WAITING'
+      });
+      renderBarberFeed();
+      document.getElementById('walkin-form').reset();
+      document.getElementById('walkin-drawer').close();
+      showToast(`Added walk-in ${name} (${rm(price)}) to live queue.`);
+    }
+
+    /* ================= SCREEN 4: OWNER ANALYTICS ================= */
+    function renderOwnerDashboard() {
+      const d = OWNER_DATA[ownerPeriod];
+      document.querySelectorAll('.period-btn').forEach(b => {
+        const active = b.dataset.period === ownerPeriod;
+        b.style.background = active ? 'var(--gs-primary)' : 'transparent';
+        b.style.color = active ? 'var(--gs-primary-ink)' : 'var(--gs-ink-secondary)';
+      });
+
+      document.getElementById('kpi-cust').textContent = d.cust;
+      document.getElementById('kpi-cust-delta').textContent = d.custDelta;
+      document.getElementById('kpi-cust-sub').textContent = d.custSub;
+      document.getElementById('kpi-rev').textContent = d.rev;
+      document.getElementById('kpi-rev-delta').textContent = d.revDelta;
+      document.getElementById('kpi-rev-sub').textContent = d.revSub;
+      document.getElementById('kpi-comm').textContent = d.comm;
+      document.getElementById('kpi-noshow').textContent = d.noshow;
+      document.getElementById('chart-caption').textContent = d.caption;
+
+      // Render crisp SVG bar + line chart
+      const maxRev = Math.max(...d.points.map(p => p.rev)) * 1.15;
+      const maxCuts = Math.max(...d.points.map(p => p.cuts)) * 1.15;
+      const w = 640, h = 210, padL = 48, padR = 24, padT = 20, padB = 34;
+      const innerW = w - padL - padR, innerH = h - padT - padB;
+      const stepX = innerW / d.points.length;
+      const barW = Math.min(40, stepX * 0.45);
+
+      const linePts = d.points.map((p, i) => {
+        const cx = padL + i * stepX + stepX / 2;
+        const cy = padT + innerH - (p.cuts / maxCuts) * innerH;
+        return `${cx},${cy}`;
+      }).join(' ');
+
+      const bars = d.points.map((p, i) => {
+        const cx = padL + i * stepX + stepX / 2;
+        const bh = (p.rev / maxRev) * innerH;
+        const by = padT + innerH - bh;
+        const cy = padT + innerH - (p.cuts / maxCuts) * innerH;
+        return `
+          <rect x="${cx - barW / 2}" y="${by}" width="${barW}" height="${bh}" rx="6" fill="var(--gs-primary)" opacity="0.88">
+            <title>${p.lbl}: RM ${p.rev.toFixed(2)} (${p.cuts} cuts)</title>
+          </rect>
+          <circle cx="${cx}" cy="${cy}" r="5" fill="var(--gs-brass)" stroke="var(--gs-surface)" stroke-width="2">
+            <title>${p.lbl}: ${p.cuts} cuts</title>
+          </circle>
+          <text x="${cx}" y="${h - 10}" text-anchor="middle" fill="var(--gs-ink-secondary)" font-size="12" font-family="'JetBrains Mono', ui-monospace, monospace">${p.lbl}</text>
+        `;
+      }).join('');
+
+      document.getElementById('owner-chart-container').innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Revenue in RM and haircut count trend chart" class="w-full h-auto min-w-110">
+          <line x1="${padL}" y1="${padT + innerH}" x2="${w - padR}" y2="${padT + innerH}" stroke="var(--gs-border)" stroke-width="1" />
+          <line x1="${padL}" y1="${padT + innerH / 2}" x2="${w - padR}" y2="${padT + innerH / 2}" stroke="var(--gs-border)" stroke-dasharray="4 4" stroke-width="1" />
+          <text x="${padL - 8}" y="${padT + 10}" text-anchor="end" fill="var(--gs-ink-muted)" font-size="12" font-family="'JetBrains Mono', ui-monospace, monospace">${Math.round(maxRev)}</text>
+          <text x="${padL - 8}" y="${padT + innerH / 2 + 4}" text-anchor="end" fill="var(--gs-ink-muted)" font-size="12" font-family="'JetBrains Mono', ui-monospace, monospace">${Math.round(maxRev / 2)}</text>
+          ${bars}
+          <polyline fill="none" stroke="var(--gs-brass)" stroke-width="2.5" points="${linePts}" />
+        </svg>
+      `;
+
+      // Render Payout Table
+      const tbody = document.getElementById('owner-payout-tbody');
+      tbody.innerHTML = d.barbers.map((b, idx) => {
+        const owed = b.rev * (b.rate / 100);
+        const isPaid = b.status === 'Paid';
+        return `
+          <tr>
+            <th scope="row" class="py-3 pr-3 font-bold">${b.name}</th>
+            <td data-label="Cuts" class="py-3 px-3 font-mono-num">${b.cuts}</td>
+            <td data-label="Revenue" class="py-3 px-3 font-mono-num">${rm(b.rev)}</td>
+            <td data-label="Commission Rate" class="py-3 px-3 font-mono-num">${b.rate}%</td>
+            <td data-label="Commission Owed" class="py-3 px-3 font-mono-num font-bold" style="color: var(--gs-brass-ink);">${rm(owed)}</td>
+            <td data-label="Status" class="py-3 px-3">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold" style="background:${isPaid ? 'var(--gs-success-bg)' : 'var(--gs-warn-bg)'}; color:${isPaid ? 'var(--gs-success-ink)' : 'var(--gs-warn-ink)'};">
+                ${isPaid ? '✓ Paid' : '◷ Pending'}
+              </span>
+            </td>
+            <td data-label="Action" class="py-3 pl-3 text-right">
+              <button type="button" onclick="markBarberPaid(${idx})" ${isPaid ? 'disabled' : ''} class="min-h-9 px-3 rounded-lg text-xs font-bold border transition-opacity ${isPaid ? 'opacity-40 cursor-not-allowed' : ''}" style="border-color: var(--gs-primary); color: var(--gs-ink);">
+                ${isPaid ? 'Settled' : 'Mark Paid'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function markBarberPaid(idx) {
+      const b = OWNER_DATA[ownerPeriod].barbers[idx];
+      b.status = 'Paid';
+      renderOwnerDashboard();
+      showToast(`Commission payout recorded for ${b.name} (${rm(b.rev * b.rate / 100)}).`);
+    }
+
+    document.querySelectorAll('.period-btn').forEach(b => {
+      b.addEventListener('click', () => { ownerPeriod = b.dataset.period; renderOwnerDashboard(); });
+    });
+
+    document.querySelectorAll('.owner-nav-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const label = b.dataset.ownerNav;
+        document.querySelectorAll('.owner-nav-btn').forEach(x => {
+          const active = x === b;
+          x.style.background = active ? 'rgba(224,159,62,0.18)' : 'transparent';
+          x.style.color = active ? '#E09F3E' : 'var(--gs-sidebar-ink)';
+        });
+        document.getElementById('owner-page-title').textContent = label === 'Overview' ? 'Overview Analytics' : `${label} (Preview)`;
+        if (label !== 'Overview') showToast(`Navigated to "${label}" module — layout uses the same card & table tokens.`);
+      });
+    });
+
+    /* Safari fallback for <dialog closedby="any"> per Modern Web Guidance */
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      document.querySelectorAll('dialog[closedby="any"]').forEach(dialog => {
+        let pressedOutside = false;
+        const outside = (e) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        dialog.addEventListener('pointerdown', e => { pressedOutside = outside(e); });
+        dialog.addEventListener('pointerup', e => { if (pressedOutside && outside(e)) dialog.close(); });
+      });
+    }
+
+    /* ================= INIT ================= */
+    switchScreen('landing');
+    renderLandingServices();
+    renderWizardServices();
+    goWizardStep(1);
+    setBookingTab('wizard');
+    renderBarberFeed();
+    renderOwnerDashboard();
+    // Highlight default owner nav
+    const defaultNav = document.querySelector('.owner-nav-btn[data-owner-nav="Overview"]');
+    if (defaultNav) { defaultNav.style.background = 'rgba(224,159,62,0.18)'; defaultNav.style.color = '#E09F3E'; }
+  </script>
+</body>
+
+</html>
