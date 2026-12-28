@@ -1,10 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
-    selector: 'app-dashboard-page',
-    template: `
+  selector: 'app-dashboard-page',
+  imports: [RouterLink],
+  template: `
     <main class="min-h-screen bg-canvas px-4 py-10">
       <div class="mx-auto max-w-2xl rounded-card border border-border-subtle bg-surface p-8 shadow-card">
         @if (auth.currentUser(); as user) {
@@ -28,25 +29,33 @@ import { AuthService } from '../../core/auth/auth.service';
             Token verified by backend <code class="font-mono text-brass-ink">/api/v1/auth/me</code>:
             <strong>{{ verified() ? 'Yes' : 'Checking...' }}</strong>
           </p>
+          @if (user.role === 'OWNER') {
+            <a
+              routerLink="/owner/services"
+              class="mt-5 inline-block rounded-control bg-pine px-4 py-2.5 text-sm font-semibold text-pine-ink transition hover:bg-pine-hover"
+            >
+              Manage Services
+            </a>
+          }
         }
       </div>
     </main>
   `,
 })
 export class DashboardPage implements OnInit {
-    protected readonly auth = inject(AuthService);
-    private readonly router = inject(Router);
-    protected readonly verified = signal(false);
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  protected readonly verified = signal(false);
 
-    ngOnInit(): void {
-        this.auth.fetchMe().subscribe({
-            next: () => this.verified.set(true),
-            error: () => this.onLogout(),
-        });
-    }
+  ngOnInit(): void {
+    this.auth.fetchMe().subscribe({
+      next: () => this.verified.set(true),
+      error: () => this.onLogout(),
+    });
+  }
 
-    onLogout(): void {
-        this.auth.logout();
-        this.router.navigateByUrl('/login');
-    }
+  onLogout(): void {
+    this.auth.logout();
+    this.router.navigateByUrl('/login');
+  }
 }
