@@ -18,3 +18,18 @@ VALUES
     ('22222222-2222-2222-2222-222222222203', '11111111-1111-1111-1111-111111111111', 'Beard Trim & Shape', 'BEARD', 'Hot towel trim and razor finish', 15.00, 15),
     ('22222222-2222-2222-2222-222222222204', '11111111-1111-1111-1111-111111111111', 'Haircut + Beard Combo', 'COMBO', 'Full cut, beard shape & wash', 45.00, 45)
 ON CONFLICT (service_id) DO NOTHING;
+
+-- Demo staff accounts (LOCAL DEV ONLY — password for both: devpass123)
+-- Generated via: htpasswd -bnBC 10 "" "devpass123"
+INSERT INTO users (user_id, shop_id, full_name, phone, email, password_hash, role)
+VALUES
+    ('33333333-3333-3333-3333-333333333301', '11111111-1111-1111-1111-111111111111', 'Haziq Owner', '+60120000001', 'owner@guntingsini.my', '$2a$10$.5pZR9PQ1kvDKbTWAVtpxOWbunsp/ZWrDuJgRi11XlR0WW2Xdxdya', 'OWNER'),
+    ('33333333-3333-3333-3333-333333333302', '11111111-1111-1111-1111-111111111111', 'Abang Ali',   '+60120000002', 'ali@guntingsini.my',   '$2a$10$.5pZR9PQ1kvDKbTWAVtpxOWbunsp/ZWrDuJgRi11XlR0WW2Xdxdya', 'BARBER')
+    ON CONFLICT (email) DO NOTHING;
+
+-- Link both as active barbers (Owner cuts hair too!)
+INSERT INTO barbers (barber_id, shop_id, user_id, display_name, bio, commission_rate)
+VALUES
+    ('44444444-4444-4444-4444-444444444401', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333301', 'Boss Haziq', 'Founder & Master Barber', 100.00),
+    ('44444444-4444-4444-4444-444444444402', '11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333302', 'Abang Ali',  'Skin fade & classic taper specialist', 60.00)
+    ON CONFLICT (user_id) DO NOTHING;
