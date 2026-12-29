@@ -49,6 +49,46 @@ public class ShopServiceItem {
     protected ShopServiceItem() {
     }
 
+    public ShopServiceItem(
+            UUID shopId,
+            String name,
+            String category,
+            String description,
+            BigDecimal price,
+            int durationMinutes,
+            String imageUrl
+    ) {
+        this.shopId = shopId;
+        this.name = name;
+        this.category = category;
+        this.description = description;
+        this.price = price;
+        this.durationMinutes = durationMinutes;
+        this.imageUrl = imageUrl;
+        this.isActive = true;
+        this.createdAt = Instant.now();
+    }
+
+    public void updateDetails(
+            String name,
+            String category,
+            String description,
+            BigDecimal price,
+            int durationMinutes,
+            String imageUrl
+    ) {
+        this.name = name;
+        this.category = category;
+        this.description = description;
+        this.price = price;
+        this.durationMinutes = durationMinutes;
+        this.imageUrl = imageUrl;
+    }
+
+    public void changeActive(boolean active) {
+        this.isActive = active;
+    }
+
     public UUID getServiceId() {
         return serviceId;
     }
