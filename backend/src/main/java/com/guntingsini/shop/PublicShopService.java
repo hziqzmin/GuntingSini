@@ -1,5 +1,6 @@
 package com.guntingsini.shop;
 
+import com.guntingsini.barber.BarberRepository;
 import com.guntingsini.service.ShopServiceItemRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,11 +13,17 @@ import java.util.List;
 public class PublicShopService {
     private final ShopRepository shopRepository;
     private final ShopServiceItemRepository shopServiceItemRepository;
+    private final BarberRepository barberRepository;
 
     // Constructor Injection
-    public PublicShopService(ShopRepository shopRepository, ShopServiceItemRepository shopServiceItemRepository) {
+    public PublicShopService(
+            ShopRepository shopRepository,
+            ShopServiceItemRepository shopServiceItemRepository,
+            BarberRepository barberRepository
+    ) {
         this.shopRepository = shopRepository;
         this.shopServiceItemRepository = shopServiceItemRepository;
+        this.barberRepository = barberRepository;
     }
 
     @Transactional(readOnly = true)
@@ -39,6 +46,18 @@ public class PublicShopService {
                 ))
                 .toList();
 
+        List<ShopPublicResponse.BarberItemResponse> barbers = barberRepository
+                .findByShopIdAndIsActiveTrueOrderByDisplayNameAsc(shop.getShopId())
+                .stream()
+                .map(barber -> new ShopPublicResponse.BarberItemResponse(
+                        barber.getBarberId(),
+                        barber.getDisplayName(),
+                        barber.getPhotoUrl(),
+                        barber.getBio(),
+                        barber.isAvailable()
+                ))
+                .toList();
+
         return new ShopPublicResponse(
                 shop.getShopId(),
                 shop.getSlug(),
@@ -49,7 +68,8 @@ public class PublicShopService {
                 shop.getOpeningTime(),
                 shop.getClosingTime(),
                 shop.getTimezone(),
-                services
+                services,
+                barbers
         );
     }
 }
