@@ -1,5 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { RouterLink } from '@angular/router';
 import { ShopPublicResponse, ShopService } from './shop.service';
 
@@ -8,6 +9,21 @@ import { ShopPublicResponse, ShopService } from './shop.service';
   imports: [DecimalPipe, RouterLink],
   template: `
     <main class="min-h-screen bg-canvas text-ink">
+      @if (auth.isAuthenticated() && auth.currentUser(); as user) {
+        <div class="bg-ink text-white">
+          <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-xs sm:px-6">
+            <span class="truncate">
+              Signed in as <strong>{{ user.fullName }}</strong> ({{ user.role }})
+            </span>
+            <a
+              routerLink="/dashboard"
+              class="shrink-0 font-semibold whitespace-nowrap text-brass-highlight underline-offset-4 hover:underline"
+            >
+              ← Back to Dashboard
+            </a>
+          </div>
+        </div>
+      }
       @if (loading()) {
         <div class="mx-auto max-w-5xl px-4 py-16 text-center text-ink-secondary">
           Loading barbershop...
@@ -201,9 +217,15 @@ import { ShopPublicResponse, ShopService } from './shop.service';
             <p>Pay at counter with <strong>Cash</strong> or <strong>DuitNow QR</strong> • No login required</p>
             <p class="mt-1.5">
               Powered by <strong>GuntingSini</strong> ·
-              <a routerLink="/login" class="font-semibold text-pine underline-offset-4 hover:underline">
-                Staff Login →
-              </a>
+              @if (auth.isAuthenticated()) {
+                <a routerLink="/dashboard" class="font-semibold text-pine underline-offset-4 hover:underline">
+                  Back to Dashboard →
+                </a>
+              } @else {
+                <a routerLink="/login" class="font-semibold text-pine underline-offset-4 hover:underline">
+                  Staff Login →
+                </a>
+              }
             </p>
           </footer>
         </div>
@@ -219,7 +241,7 @@ export class PublicShopPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly selectedCategory = signal('ALL');
   protected readonly notice = signal<string | null>(null);
-
+  protected readonly auth = inject(AuthService);
   protected readonly categories = computed(() => {
     const s = this.shop();
     if (!s) return ['ALL'];
