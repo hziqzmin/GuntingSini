@@ -1,6 +1,7 @@
 package com.guntingsini.service;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -54,12 +55,12 @@ public class OwnerServiceController {
     public ServiceResponse updateStatus(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID serviceId,
-            @RequestBody StatusUpdateRequest request
+            @Valid @RequestBody StatusUpdateRequest request
     ) {
         return serviceManager.updateStatus(extractShopId(jwt), serviceId, request.active());
     }
 
-    public record StatusUpdateRequest(boolean active) {
+    public record StatusUpdateRequest(@NotNull boolean active) {
     }
 
     private UUID extractShopId(Jwt jwt) {
