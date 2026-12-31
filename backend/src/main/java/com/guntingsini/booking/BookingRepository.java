@@ -18,4 +18,10 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
             Instant windowStart
     );
     Optional<Booking> findByBookingCode(String bookingCode);
+    List<Booking> findByShopIdAndStartTimeGreaterThanEqualAndStartTimeLessThanOrderByStartTimeAsc(
+            UUID shopId,
+            Instant dayStart,
+            Instant dayEnd
+    );
+    Optional<Booking> findByBookingIdAndShopId(UUID bookingId, UUID shopId);
 }
