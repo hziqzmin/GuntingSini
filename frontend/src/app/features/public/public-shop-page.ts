@@ -1,12 +1,13 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { QueueSummaryResponse, QueueTicketResponse, ShopPublicResponse, ShopService } from './shop.service';
+import { BookingResponse, QueueSummaryResponse, QueueTicketResponse, ShopPublicResponse, ShopService } from './shop.service';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-public-shop-page',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, FormsModule, RouterLink],
   template: `
     <main class="min-h-screen bg-canvas text-ink">
       @if (auth.isAuthenticated() && auth.currentUser(); as user) {
@@ -86,6 +87,22 @@ import { QueueSummaryResponse, QueueTicketResponse, ShopPublicResponse, ShopServ
         <!-- Main Responsive Content -->
         <div class="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
           <!-- Live Walk-In Queue (or Active Ticket) Banner + Dual CTAs -->
+          @if (myBooking(); as b) {
+            <a
+              [routerLink]="['/booking', b.bookingCode]"
+              class="flex items-center justify-between gap-3 rounded-card border border-pine/30 bg-surface p-4 shadow-card transition hover:bg-surface-muted"
+            >
+              <div class="min-w-0">
+                <p class="text-xs font-bold tracking-wider text-pine uppercase">Upcoming Appointment</p>
+                <p class="mt-0.5 truncate text-sm font-bold text-ink">
+                  <span class="gs-money text-brass-ink">{{ b.bookingCode }}</span> · {{ b.barberName }}
+                </p>
+              </div>
+              <span class="shrink-0 rounded-control border border-pine px-3 py-1.5 text-xs font-bold whitespace-nowrap text-pine">
+                View Booking →
+              </span>
+            </a>
+          }
           <section class="grid gap-4 md:grid-cols-[1.2fr_1fr] md:items-center">
             @if (myTicket(); as t) {
               <a
@@ -283,6 +300,31 @@ import { QueueSummaryResponse, QueueTicketResponse, ShopPublicResponse, ShopServ
             </section>
           }
 
+          <!-- Lookup Existing Booking by Code -->
+          <section class="rounded-card border border-border-subtle bg-surface p-4 shadow-card">
+            <form (ngSubmit)="findBooking()" class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <label for="lookupCode" class="text-xs font-semibold text-ink-secondary">
+                Already booked? Enter your reference code to view, confirm, or cancel:
+              </label>
+              <div class="flex gap-2">
+                <input
+                  id="lookupCode"
+                  name="lookupCode"
+                  type="text"
+                  [(ngModel)]="lookupCode"
+                  placeholder="GS-XXXXXX"
+                  class="gs-money w-36 rounded-control border border-border-control bg-canvas px-3 py-2 text-xs font-bold uppercase text-ink"
+                />
+                <button
+                  type="submit"
+                  [disabled]="!lookupCode.trim()"
+                  class="min-h-10 cursor-pointer rounded-control bg-pine px-4 text-xs font-bold text-pine-ink hover:bg-pine-hover disabled:opacity-45"
+                >
+                  Find
+                </button>
+              </div>
+            </form>
+          </section>
           <!-- Footer -->
           <footer class="border-t border-border-subtle pt-5 text-center text-xs text-ink-muted">
             <p>Pay at counter with <strong>Cash</strong> or <strong>DuitNow QR</strong></p>
@@ -315,6 +357,9 @@ export class PublicShopPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly selectedCategory = signal('ALL');
+  private readonly router = inject(Router);
+  protected readonly myBooking = signal<BookingResponse | null>(null);
+  protected lookupCode = '';
 
   protected readonly categories = computed(() => {
     const s = this.shop();
@@ -379,12 +424,32 @@ export class PublicShopPage implements OnInit {
       });
     };
 
+    const savedBookingCode = localStorage.getItem('gs_last_booking_code');
+    if (savedBookingCode) {
+      this.shopService.getBooking(savedBookingCode).subscribe({
+        next: (booking) => {
+          if (booking.status === 'PENDING' || booking.status === 'CONFIRMED' || booking.status === 'IN_PROGRESS') {
+            this.myBooking.set(booking);
+          } else {
+            localStorage.removeItem('gs_last_booking_code');
+          }
+        },
+        error: () => localStorage.removeItem('gs_last_booking_code'),
+      });
+    }
+
     this.shopService.getQueueSummary('kedai-gunting-ali').subscribe({
       next: (q) => this.queue.set(q),
       error: () => {
         // Non-fatal: banner gracefully falls back to opening hours
       },
     });
+  }
+
+  protected findBooking(): void {
+    const code = this.lookupCode.trim().toUpperCase();
+    if (!code) return;
+    this.router.navigate(['/booking', code]);
   }
 
   protected formatCategory(cat: string): string {

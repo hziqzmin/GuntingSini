@@ -543,6 +543,7 @@ export class BookingPage implements OnInit {
             .subscribe({
                 next: (booking) => {
                     this.submitting.set(false);
+                    localStorage.setItem('gs_last_booking_code', booking.bookingCode);
                     this.router.navigate(['/booking', booking.bookingCode]);
                 },
                 error: (err) => {

@@ -229,7 +229,7 @@ public class PublicBookingService {
                 barber.getBarberId(),
                 barber.getDisplayName(),
                 customer.getName(),
-                customer.getPhoneNumber(),
+                maskPhone(customer.getPhoneNumber()),
                 customer.getEmail(),
                 booking.getStartTime(),
                 booking.getEndTime(),
