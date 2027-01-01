@@ -15,7 +15,9 @@ public record ShopPublicResponse(
         LocalTime openingTime,
         LocalTime closingTime,
         String timezone,
-        List<ServiceItemResponse> services
+        List<ServiceItemResponse> services,
+        List<BarberItemResponse> barbers
+
 ) {
     public record ServiceItemResponse(
             UUID serviceId,
@@ -25,6 +27,15 @@ public record ShopPublicResponse(
             BigDecimal price,
             int durationMinutes,
             String imageUrl
+    ) {
+    }
+
+    public record BarberItemResponse(
+            UUID barberId,
+            String displayName,
+            String photoUrl,
+            String bio,
+            boolean isAvailable
     ) {
     }
 }

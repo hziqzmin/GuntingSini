@@ -1,13 +1,31 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { ShopPublicResponse, ShopService } from './shop.service';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { BookingResponse, QueueSummaryResponse, QueueTicketResponse, ShopPublicResponse, ShopService } from './shop.service';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-public-shop-page',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, FormsModule, RouterLink],
   template: `
     <main class="min-h-screen bg-canvas text-ink">
+      @if (auth.isAuthenticated() && auth.currentUser(); as user) {
+        <div class="bg-ink text-white">
+          <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2 text-xs sm:px-6">
+            <span class="truncate">
+              Signed in as <strong>{{ user.fullName }}</strong> ({{ user.role }})
+            </span>
+            <a
+              routerLink="/dashboard"
+              class="shrink-0 font-semibold whitespace-nowrap text-brass-highlight underline-offset-4 hover:underline"
+            >
+              ← Back to Dashboard
+            </a>
+          </div>
+        </div>
+      }
+
       @if (loading()) {
         <div class="mx-auto max-w-5xl px-4 py-16 text-center text-ink-secondary">
           Loading barbershop...
@@ -67,65 +85,101 @@ import { ShopPublicResponse, ShopService } from './shop.service';
         </header>
 
         <!-- Main Responsive Content -->
-        <div class="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <!-- Walk-In / Booking Status Banner + Dual CTAs -->
-          <section class="grid gap-4 md:grid-cols-[1.2fr_1fr] md:items-center">
-            <div class="flex items-center justify-between gap-3 rounded-card border border-brass bg-brass-soft p-4">
-              <div class="flex min-w-0 items-center gap-3">
-                <div
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brass text-base font-bold text-white"
-                  aria-hidden="true"
-                >
-                  ◷
-                </div>
-                <div class="min-w-0">
-                  <p class="text-xs font-bold tracking-wider text-brass-ink uppercase">
-                    Walk-In &amp; Booking
-                  </p>
-                  <p class="gs-money text-sm font-bold text-ink">
-                    Open {{ s.openingTime.slice(0, 5) }} – {{ s.closingTime.slice(0, 5) }} MYT
-                  </p>
-                </div>
+        <div class="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
+          <!-- Live Walk-In Queue (or Active Ticket) Banner + Dual CTAs -->
+          @if (myBooking(); as b) {
+            <a
+              [routerLink]="['/booking', b.bookingCode]"
+              class="flex items-center justify-between gap-3 rounded-card border border-pine/30 bg-surface p-4 shadow-card transition hover:bg-surface-muted"
+            >
+              <div class="min-w-0">
+                <p class="text-xs font-bold tracking-wider text-pine uppercase">Upcoming Appointment</p>
+                <p class="mt-0.5 truncate text-sm font-bold text-ink">
+                  <span class="gs-money text-brass-ink">{{ b.bookingCode }}</span> · {{ b.barberName }}
+                </p>
               </div>
-              <span class="shrink-0 rounded-md border border-border-subtle bg-surface px-2 py-0.5 text-xs font-semibold text-ink-secondary">
-                Phase 4
+              <span class="shrink-0 rounded-control border border-pine px-3 py-1.5 text-xs font-bold whitespace-nowrap text-pine">
+                View Booking →
               </span>
-            </div>
+            </a>
+          }
+          <section class="grid gap-4 md:grid-cols-[1.2fr_1fr] md:items-center">
+            @if (myTicket(); as t) {
+              <a
+                routerLink="/queue"
+                class="flex items-center justify-between gap-3 rounded-card border-2 border-pine bg-success-bg p-4 shadow-card transition hover:opacity-95"
+              >
+                <div class="min-w-0">
+                  <p class="text-xs font-bold tracking-wider text-success-ink uppercase">
+                    Your Active Queue Ticket
+                  </p>
+                  <p class="mt-0.5 text-sm font-extrabold text-ink">
+                    <span class="gs-money text-base text-pine">{{ t.ticketLabel }}</span>
+                    @if (t.status === 'CALLED') {
+                      · You're being called! Head to the chair
+                    } @else if (t.status === 'IN_PROGRESS') {
+                      · Now in the chair
+                    } @else {
+                      · {{ t.aheadCount === 0 ? 'You are next!' : t.aheadCount + ' ahead (~' + t.estimatedWaitMinutes + 'm)' }}
+                    }
+                  </p>
+                </div>
+                <span class="shrink-0 rounded-control bg-pine px-3 py-2 text-xs font-bold whitespace-nowrap text-pine-ink">
+                  Show Ticket →
+                </span>
+              </a>
+            } @else {
+              <a
+                routerLink="/queue"
+                class="flex items-center justify-between gap-3 rounded-card border border-brass bg-brass-soft p-4 transition hover:shadow-card"
+              >
+                <div class="flex min-w-0 items-center gap-3">
+                  <div
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brass text-base font-bold text-white"
+                    aria-hidden="true"
+                  >
+                    ◷
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold tracking-wider text-brass-ink uppercase">
+                      Live Walk-In Queue
+                    </p>
+                    @if (queue(); as q) {
+                      @if (q.waitingCount === 0) {
+                        <p class="text-sm font-bold text-ink">No wait right now • Walk in anytime</p>
+                      } @else {
+                        <p class="gs-money text-sm font-bold text-ink">
+                          {{ q.waitingCount }} waiting • Est. ~{{ q.estimatedWaitMinutes }} mins
+                        </p>
+                      }
+                    } @else {
+                      <p class="gs-money text-sm font-bold text-ink">
+                        Open {{ s.openingTime.slice(0, 5) }} – {{ s.closingTime.slice(0, 5) }} MYT
+                      </p>
+                    }
+                  </div>
+                </div>
+                <span class="shrink-0 rounded-pill bg-success-bg px-2.5 py-1 text-xs font-bold text-success-ink">
+                  Live →
+                </span>
+              </a>
+            }
 
             <div class="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                (click)="showComingSoon('Online booking opens in Phase 4. Call or WhatsApp us to reserve for now!')"
-                class="min-h-12 cursor-pointer rounded-control bg-pine px-3 text-sm font-bold text-pine-ink transition hover:bg-pine-hover"
+              <a
+                routerLink="/book"
+                class="flex min-h-12 items-center justify-center rounded-control bg-pine px-3 text-center text-sm font-bold text-pine-ink transition hover:bg-pine-hover"
               >
                 Book Appointment
-              </button>
-              <button
-                type="button"
-                (click)="showComingSoon('Live walk-in queue launches in Phase 4. Drop by during opening hours!')"
-                class="min-h-12 cursor-pointer rounded-control border-2 border-pine bg-surface px-3 text-sm font-bold text-ink transition hover:bg-surface-muted"
+              </a>
+              <a
+                routerLink="/queue"
+                class="flex min-h-12 items-center justify-center rounded-control border-2 border-pine bg-surface px-3 text-center text-sm font-bold text-ink transition hover:bg-surface-muted"
               >
                 Walk-in Queue
-              </button>
+              </a>
             </div>
           </section>
-
-          @if (notice()) {
-            <div
-              role="status"
-              class="flex items-center justify-between gap-3 rounded-control border border-brass bg-brass-soft px-4 py-3 text-sm font-medium text-brass-ink"
-            >
-              <span>{{ notice() }}</span>
-              <button
-                type="button"
-                (click)="notice.set(null)"
-                aria-label="Dismiss notice"
-                class="shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs font-bold hover:bg-brass/10"
-              >
-                ✕
-              </button>
-            </div>
-          }
 
           <!-- Services Menu + Live Category Filter -->
           <section>
@@ -144,7 +198,7 @@ import { ShopPublicResponse, ShopService } from './shop.service';
                   type="button"
                   (click)="selectedCategory.set(cat)"
                   [attr.aria-pressed]="selectedCategory() === cat"
-                  class="min-h-9 shrink-0 cursor-pointer rounded-pill border px-4 text-xs font-semibold transition"
+                  class="min-h-10 shrink-0 cursor-pointer rounded-pill border px-4 text-xs font-semibold transition"
                   [class.bg-pine]="selectedCategory() === cat"
                   [class.text-pine-ink]="selectedCategory() === cat"
                   [class.border-pine]="selectedCategory() === cat"
@@ -179,13 +233,13 @@ import { ShopPublicResponse, ShopService } from './shop.service';
                     <span class="gs-money text-sm font-extrabold whitespace-nowrap text-brass-ink sm:text-base">
                       RM {{ service.price | number: '1.2-2' }}
                     </span>
-                    <button
-                      type="button"
-                      (click)="showComingSoon('Booking for ' + service.name + ' launches in Phase 4!')"
-                      class="min-h-9 cursor-pointer rounded-control border border-pine bg-surface px-3.5 text-xs font-bold text-ink transition hover:bg-surface-muted"
+                    <a
+                      [routerLink]="['/book']"
+                      [queryParams]="{ serviceId: service.serviceId }"
+                      class="flex min-h-10 items-center justify-center rounded-control border border-pine bg-surface px-3.5 text-xs font-bold text-ink transition hover:bg-surface-muted"
                     >
                       Book
-                    </button>
+                    </a>
                   </div>
                 </li>
               } @empty {
@@ -196,14 +250,97 @@ import { ShopPublicResponse, ShopService } from './shop.service';
             </ul>
           </section>
 
+          <!-- Our Barbers Strip -->
+          @if (s.barbers.length > 0) {
+            <section>
+              <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="font-display text-xl font-bold text-ink sm:text-2xl">Our Barbers</h2>
+                <span class="text-xs text-ink-secondary">{{ s.barbers.length }} barbers on team</span>
+              </div>
+
+              <ul class="grid gap-3 sm:grid-cols-2">
+                @for (barber of s.barbers; track barber.barberId) {
+                  <li class="flex items-center justify-between gap-4 rounded-card border border-border-subtle bg-surface p-4 shadow-card">
+                    <div class="flex min-w-0 items-center gap-3.5">
+                      <div
+                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-pine font-display text-sm font-bold text-pine-ink"
+                        aria-hidden="true"
+                      >
+                        {{ initials(barber.displayName) }}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h3 class="font-display text-base font-bold text-ink">{{ barber.displayName }}</h3>
+                          @if (barber.isAvailable) {
+                            <span class="inline-flex items-center gap-1 rounded-pill bg-success-bg px-2 py-0.5 text-xs font-bold text-success-ink">
+                              ● Available
+                            </span>
+                          } @else {
+                            <span class="inline-flex items-center gap-1 rounded-pill bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink-secondary">
+                              ○ Off Today
+                            </span>
+                          }
+                        </div>
+                        @if (barber.bio) {
+                          <p class="mt-0.5 truncate text-xs text-ink-secondary sm:text-sm">{{ barber.bio }}</p>
+                        }
+                      </div>
+                    </div>
+
+                    <a
+                      [routerLink]="['/book']"
+                      [queryParams]="{ barberId: barber.barberId }"
+                      class="flex min-h-10 shrink-0 items-center justify-center rounded-control border border-pine bg-surface px-3.5 text-xs font-bold whitespace-nowrap text-ink transition hover:bg-surface-muted"
+                    >
+                      Book
+                    </a>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          <!-- Lookup Existing Booking by Code -->
+          <section class="rounded-card border border-border-subtle bg-surface p-4 shadow-card">
+            <form (ngSubmit)="findBooking()" class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <label for="lookupCode" class="text-xs font-semibold text-ink-secondary">
+                Already booked? Enter your reference code to view, confirm, or cancel:
+              </label>
+              <div class="flex gap-2">
+                <input
+                  id="lookupCode"
+                  name="lookupCode"
+                  type="text"
+                  [(ngModel)]="lookupCode"
+                  placeholder="GS-XXXXXX"
+                  class="gs-money w-36 rounded-control border border-border-control bg-canvas px-3 py-2 text-xs font-bold uppercase text-ink"
+                />
+                <button
+                  type="submit"
+                  [disabled]="!lookupCode.trim()"
+                  class="min-h-10 cursor-pointer rounded-control bg-pine px-4 text-xs font-bold text-pine-ink hover:bg-pine-hover disabled:opacity-45"
+                >
+                  Find
+                </button>
+              </div>
+            </form>
+          </section>
           <!-- Footer -->
           <footer class="border-t border-border-subtle pt-5 text-center text-xs text-ink-muted">
-            <p>Pay at counter with <strong>Cash</strong> or <strong>DuitNow QR</strong> • No login required</p>
+            <p>Pay at counter with <strong>Cash</strong> or <strong>DuitNow QR</strong></p>
             <p class="mt-1.5">
-              Powered by <strong>GuntingSini</strong> ·
-              <a routerLink="/login" class="font-semibold text-pine underline-offset-4 hover:underline">
-                Staff Login →
-              </a>
+              Powered by <strong>GuntingSini</strong>
+            </p>
+            <p class="mt-1.5">
+              @if (auth.isAuthenticated()) {
+                <a routerLink="/dashboard" class="font-semibold text-pine underline-offset-4 hover:underline">
+                  Back to Dashboard →
+                </a>
+              } @else {
+                <a routerLink="/login" class="font-semibold text-pine underline-offset-4 hover:underline">
+                  Staff Login →
+                </a>
+              }
             </p>
           </footer>
         </div>
@@ -213,12 +350,16 @@ import { ShopPublicResponse, ShopService } from './shop.service';
 })
 export class PublicShopPage implements OnInit {
   private readonly shopService = inject(ShopService);
-
+  protected readonly auth = inject(AuthService);
+  protected readonly myTicket = signal<QueueTicketResponse | null>(null);
   protected readonly shop = signal<ShopPublicResponse | null>(null);
+  protected readonly queue = signal<QueueSummaryResponse | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly selectedCategory = signal('ALL');
-  protected readonly notice = signal<string | null>(null);
+  private readonly router = inject(Router);
+  protected readonly myBooking = signal<BookingResponse | null>(null);
+  protected lookupCode = '';
 
   protected readonly categories = computed(() => {
     const s = this.shop();
@@ -249,16 +390,16 @@ export class PublicShopPage implements OnInit {
       timeZone: s.timezone || 'Asia/Kuala_Lumpur',
       hour: '2-digit',
       minute: '2-digit',
-      hour12: false,
+      hourCycle: 'h23',
     }).format(new Date());
 
     const open = s.openingTime.slice(0, 5);
     const close = s.closingTime.slice(0, 5);
-    // Supports shops that close past midnight (e.g. 12:00 -> 02:00)
     return close > open ? nowTime >= open && nowTime < close : nowTime >= open || nowTime < close;
   });
 
-  ngOnInit(): void {
+  ngOnInit():
+    void {
     this.shopService.getShopBySlug('kedai-gunting-ali').subscribe({
       next: (data) => {
         this.shop.set(data);
@@ -268,7 +409,47 @@ export class PublicShopPage implements OnInit {
         this.error.set('Could not load barbershop details. Is the backend running?');
         this.loading.set(false);
       },
+    })
+    const savedTicketId = localStorage.getItem('gs_active_queue_ticket');
+    if (savedTicketId) {
+      this.shopService.getQueueTicket(savedTicketId).subscribe({
+        next: (ticket) => {
+          if (ticket.status === 'WAITING' || ticket.status === 'CALLED' || ticket.status === 'IN_PROGRESS') {
+            this.myTicket.set(ticket);
+          } else {
+            localStorage.removeItem('gs_active_queue_ticket');
+          }
+        },
+        error: () => localStorage.removeItem('gs_active_queue_ticket'),
+      });
+    };
+
+    const savedBookingCode = localStorage.getItem('gs_last_booking_code');
+    if (savedBookingCode) {
+      this.shopService.getBooking(savedBookingCode).subscribe({
+        next: (booking) => {
+          if (booking.status === 'PENDING' || booking.status === 'CONFIRMED' || booking.status === 'IN_PROGRESS') {
+            this.myBooking.set(booking);
+          } else {
+            localStorage.removeItem('gs_last_booking_code');
+          }
+        },
+        error: () => localStorage.removeItem('gs_last_booking_code'),
+      });
+    }
+
+    this.shopService.getQueueSummary('kedai-gunting-ali').subscribe({
+      next: (q) => this.queue.set(q),
+      error: () => {
+        // Non-fatal: banner gracefully falls back to opening hours
+      },
     });
+  }
+
+  protected findBooking(): void {
+    const code = this.lookupCode.trim().toUpperCase();
+    if (!code) return;
+    this.router.navigate(['/booking', code]);
   }
 
   protected formatCategory(cat: string): string {
@@ -276,7 +457,12 @@ export class PublicShopPage implements OnInit {
     return cat.charAt(0) + cat.slice(1).toLowerCase();
   }
 
-  protected showComingSoon(message: string): void {
-    this.notice.set(message);
+  protected initials(name: string): string {
+    return name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('');
   }
 }
