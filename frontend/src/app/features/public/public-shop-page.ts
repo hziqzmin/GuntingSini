@@ -85,68 +85,68 @@ import { QueueSummaryResponse, QueueTicketResponse, ShopPublicResponse, ShopServ
 
         <!-- Main Responsive Content -->
         <div class="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
-                    <!-- Active Customer Queue Ticket Banner (if user already joined) -->
-          @if (myTicket(); as t) {
-            <a
-              routerLink="/queue"
-              class="flex items-center justify-between gap-3 rounded-card border-2 border-pine bg-success-bg p-4 shadow-card transition hover:opacity-95"
-            >
-              <div class="min-w-0">
-                <p class="text-xs font-bold tracking-wider text-success-ink uppercase">
-                  Your Active Queue Ticket
-                </p>
-                <p class="mt-0.5 text-sm font-extrabold text-ink">
-                  <span class="gs-money text-base text-pine">{{ t.ticketLabel }}</span>
-                  @if (t.status === 'CALLED') {
-                    · You're being called! Head to the chair
-                  } @else if (t.status === 'IN_PROGRESS') {
-                    · Now in the chair
-                  } @else {
-                    · {{ t.aheadCount === 0 ? 'You are next!' : t.aheadCount + ' ahead (~' + t.estimatedWaitMinutes + 'm)' }}
-                  }
-                </p>
-              </div>
-              <span class="shrink-0 rounded-control bg-pine px-3 py-2 text-xs font-bold whitespace-nowrap text-pine-ink">
-                Show Ticket →
-              </span>
-            </a>
-          }
-          <!-- Live Walk-In Queue Banner + Dual CTAs -->
+          <!-- Live Walk-In Queue (or Active Ticket) Banner + Dual CTAs -->
           <section class="grid gap-4 md:grid-cols-[1.2fr_1fr] md:items-center">
-            <a
-              routerLink="/queue"
-              class="flex items-center justify-between gap-3 rounded-card border border-brass bg-brass-soft p-4 transition hover:shadow-card"
-            >
-              <div class="flex min-w-0 items-center gap-3">
-                <div
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brass text-base font-bold text-white"
-                  aria-hidden="true"
-                >
-                  ◷
-                </div>
+            @if (myTicket(); as t) {
+              <a
+                routerLink="/queue"
+                class="flex items-center justify-between gap-3 rounded-card border-2 border-pine bg-success-bg p-4 shadow-card transition hover:opacity-95"
+              >
                 <div class="min-w-0">
-                  <p class="text-xs font-bold tracking-wider text-brass-ink uppercase">
-                    Live Walk-In Queue
+                  <p class="text-xs font-bold tracking-wider text-success-ink uppercase">
+                    Your Active Queue Ticket
                   </p>
-                  @if (queue(); as q) {
-                    @if (q.waitingCount === 0) {
-                      <p class="text-sm font-bold text-ink">No wait right now • Walk in anytime</p>
+                  <p class="mt-0.5 text-sm font-extrabold text-ink">
+                    <span class="gs-money text-base text-pine">{{ t.ticketLabel }}</span>
+                    @if (t.status === 'CALLED') {
+                      · You're being called! Head to the chair
+                    } @else if (t.status === 'IN_PROGRESS') {
+                      · Now in the chair
+                    } @else {
+                      · {{ t.aheadCount === 0 ? 'You are next!' : t.aheadCount + ' ahead (~' + t.estimatedWaitMinutes + 'm)' }}
+                    }
+                  </p>
+                </div>
+                <span class="shrink-0 rounded-control bg-pine px-3 py-2 text-xs font-bold whitespace-nowrap text-pine-ink">
+                  Show Ticket →
+                </span>
+              </a>
+            } @else {
+              <a
+                routerLink="/queue"
+                class="flex items-center justify-between gap-3 rounded-card border border-brass bg-brass-soft p-4 transition hover:shadow-card"
+              >
+                <div class="flex min-w-0 items-center gap-3">
+                  <div
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brass text-base font-bold text-white"
+                    aria-hidden="true"
+                  >
+                    ◷
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold tracking-wider text-brass-ink uppercase">
+                      Live Walk-In Queue
+                    </p>
+                    @if (queue(); as q) {
+                      @if (q.waitingCount === 0) {
+                        <p class="text-sm font-bold text-ink">No wait right now • Walk in anytime</p>
+                      } @else {
+                        <p class="gs-money text-sm font-bold text-ink">
+                          {{ q.waitingCount }} waiting • Est. ~{{ q.estimatedWaitMinutes }} mins
+                        </p>
+                      }
                     } @else {
                       <p class="gs-money text-sm font-bold text-ink">
-                        {{ q.waitingCount }} waiting • Est. ~{{ q.estimatedWaitMinutes }} mins
+                        Open {{ s.openingTime.slice(0, 5) }} – {{ s.closingTime.slice(0, 5) }} MYT
                       </p>
                     }
-                  } @else {
-                    <p class="gs-money text-sm font-bold text-ink">
-                      Open {{ s.openingTime.slice(0, 5) }} – {{ s.closingTime.slice(0, 5) }} MYT
-                    </p>
-                  }
+                  </div>
                 </div>
-              </div>
-              <span class="shrink-0 rounded-pill bg-success-bg px-2.5 py-1 text-xs font-bold text-success-ink">
-                Live →
-              </span>
-            </a>
+                <span class="shrink-0 rounded-pill bg-success-bg px-2.5 py-1 text-xs font-bold text-success-ink">
+                  Live →
+                </span>
+              </a>
+            }
 
             <div class="grid grid-cols-2 gap-2.5">
               <a
@@ -285,9 +285,11 @@ import { QueueSummaryResponse, QueueTicketResponse, ShopPublicResponse, ShopServ
 
           <!-- Footer -->
           <footer class="border-t border-border-subtle pt-5 text-center text-xs text-ink-muted">
-            <p>Pay at counter with <strong>Cash</strong> or <strong>DuitNow QR</strong> • No login required</p>
+            <p>Pay at counter with <strong>Cash</strong> or <strong>DuitNow QR</strong></p>
             <p class="mt-1.5">
-              Powered by <strong>GuntingSini</strong> ·
+              Powered by <strong>GuntingSini</strong>
+            </p>
+            <p class="mt-1.5">
               @if (auth.isAuthenticated()) {
                 <a routerLink="/dashboard" class="font-semibold text-pine underline-offset-4 hover:underline">
                   Back to Dashboard →
