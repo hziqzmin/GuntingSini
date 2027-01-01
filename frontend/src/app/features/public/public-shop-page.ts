@@ -1,8 +1,8 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { AuthService } from '../../core/auth/auth.service';
 import { RouterLink } from '@angular/router';
-import { ShopPublicResponse, ShopService } from './shop.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { QueueSummaryResponse, QueueTicketResponse, ShopPublicResponse, ShopService } from './shop.service';
 
 @Component({
   selector: 'app-public-shop-page',
@@ -24,6 +24,7 @@ import { ShopPublicResponse, ShopService } from './shop.service';
           </div>
         </div>
       }
+
       @if (loading()) {
         <div class="mx-auto max-w-5xl px-4 py-16 text-center text-ink-secondary">
           Loading barbershop...
@@ -83,10 +84,39 @@ import { ShopPublicResponse, ShopService } from './shop.service';
         </header>
 
         <!-- Main Responsive Content -->
-        <div class="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <!-- Walk-In / Booking Status Banner + Dual CTAs -->
+        <div class="mx-auto max-w-5xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
+                    <!-- Active Customer Queue Ticket Banner (if user already joined) -->
+          @if (myTicket(); as t) {
+            <a
+              routerLink="/queue"
+              class="flex items-center justify-between gap-3 rounded-card border-2 border-pine bg-success-bg p-4 shadow-card transition hover:opacity-95"
+            >
+              <div class="min-w-0">
+                <p class="text-xs font-bold tracking-wider text-success-ink uppercase">
+                  Your Active Queue Ticket
+                </p>
+                <p class="mt-0.5 text-sm font-extrabold text-ink">
+                  <span class="gs-money text-base text-pine">{{ t.ticketLabel }}</span>
+                  @if (t.status === 'CALLED') {
+                    · You're being called! Head to the chair
+                  } @else if (t.status === 'IN_PROGRESS') {
+                    · Now in the chair
+                  } @else {
+                    · {{ t.aheadCount === 0 ? 'You are next!' : t.aheadCount + ' ahead (~' + t.estimatedWaitMinutes + 'm)' }}
+                  }
+                </p>
+              </div>
+              <span class="shrink-0 rounded-control bg-pine px-3 py-2 text-xs font-bold whitespace-nowrap text-pine-ink">
+                Show Ticket →
+              </span>
+            </a>
+          }
+          <!-- Live Walk-In Queue Banner + Dual CTAs -->
           <section class="grid gap-4 md:grid-cols-[1.2fr_1fr] md:items-center">
-            <div class="flex items-center justify-between gap-3 rounded-card border border-brass bg-brass-soft p-4">
+            <a
+              routerLink="/queue"
+              class="flex items-center justify-between gap-3 rounded-card border border-brass bg-brass-soft p-4 transition hover:shadow-card"
+            >
               <div class="flex min-w-0 items-center gap-3">
                 <div
                   class="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brass text-base font-bold text-white"
@@ -96,52 +126,43 @@ import { ShopPublicResponse, ShopService } from './shop.service';
                 </div>
                 <div class="min-w-0">
                   <p class="text-xs font-bold tracking-wider text-brass-ink uppercase">
-                    Walk-In &amp; Booking
+                    Live Walk-In Queue
                   </p>
-                  <p class="gs-money text-sm font-bold text-ink">
-                    Open {{ s.openingTime.slice(0, 5) }} – {{ s.closingTime.slice(0, 5) }} MYT
-                  </p>
+                  @if (queue(); as q) {
+                    @if (q.waitingCount === 0) {
+                      <p class="text-sm font-bold text-ink">No wait right now • Walk in anytime</p>
+                    } @else {
+                      <p class="gs-money text-sm font-bold text-ink">
+                        {{ q.waitingCount }} waiting • Est. ~{{ q.estimatedWaitMinutes }} mins
+                      </p>
+                    }
+                  } @else {
+                    <p class="gs-money text-sm font-bold text-ink">
+                      Open {{ s.openingTime.slice(0, 5) }} – {{ s.closingTime.slice(0, 5) }} MYT
+                    </p>
+                  }
                 </div>
               </div>
-              <span class="shrink-0 rounded-md border border-border-subtle bg-surface px-2 py-0.5 text-xs font-semibold text-ink-secondary">
-                Phase 4
+              <span class="shrink-0 rounded-pill bg-success-bg px-2.5 py-1 text-xs font-bold text-success-ink">
+                Live →
               </span>
-            </div>
+            </a>
 
             <div class="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                (click)="showComingSoon('Online booking opens in Phase 4. Call or WhatsApp us to reserve for now!')"
-                class="min-h-12 cursor-pointer rounded-control bg-pine px-3 text-sm font-bold text-pine-ink transition hover:bg-pine-hover"
+              <a
+                routerLink="/book"
+                class="flex min-h-12 items-center justify-center rounded-control bg-pine px-3 text-center text-sm font-bold text-pine-ink transition hover:bg-pine-hover"
               >
                 Book Appointment
-              </button>
-              <button
-                type="button"
-                (click)="showComingSoon('Live walk-in queue launches in Phase 4. Drop by during opening hours!')"
-                class="min-h-12 cursor-pointer rounded-control border-2 border-pine bg-surface px-3 text-sm font-bold text-ink transition hover:bg-surface-muted"
+              </a>
+              <a
+                routerLink="/queue"
+                class="flex min-h-12 items-center justify-center rounded-control border-2 border-pine bg-surface px-3 text-center text-sm font-bold text-ink transition hover:bg-surface-muted"
               >
                 Walk-in Queue
-              </button>
+              </a>
             </div>
           </section>
-
-          @if (notice()) {
-            <div
-              role="status"
-              class="flex items-center justify-between gap-3 rounded-control border border-brass bg-brass-soft px-4 py-3 text-sm font-medium text-brass-ink"
-            >
-              <span>{{ notice() }}</span>
-              <button
-                type="button"
-                (click)="notice.set(null)"
-                aria-label="Dismiss notice"
-                class="shrink-0 cursor-pointer rounded-md px-2 py-1 text-xs font-bold hover:bg-brass/10"
-              >
-                ✕
-              </button>
-            </div>
-          }
 
           <!-- Services Menu + Live Category Filter -->
           <section>
@@ -160,7 +181,7 @@ import { ShopPublicResponse, ShopService } from './shop.service';
                   type="button"
                   (click)="selectedCategory.set(cat)"
                   [attr.aria-pressed]="selectedCategory() === cat"
-                  class="min-h-9 shrink-0 cursor-pointer rounded-pill border px-4 text-xs font-semibold transition"
+                  class="min-h-10 shrink-0 cursor-pointer rounded-pill border px-4 text-xs font-semibold transition"
                   [class.bg-pine]="selectedCategory() === cat"
                   [class.text-pine-ink]="selectedCategory() === cat"
                   [class.border-pine]="selectedCategory() === cat"
@@ -195,13 +216,13 @@ import { ShopPublicResponse, ShopService } from './shop.service';
                     <span class="gs-money text-sm font-extrabold whitespace-nowrap text-brass-ink sm:text-base">
                       RM {{ service.price | number: '1.2-2' }}
                     </span>
-                    <button
-                      type="button"
-                      (click)="showComingSoon('Booking for ' + service.name + ' launches in Phase 4!')"
-                      class="min-h-9 cursor-pointer rounded-control border border-pine bg-surface px-3.5 text-xs font-bold text-ink transition hover:bg-surface-muted"
+                    <a
+                      [routerLink]="['/book']"
+                      [queryParams]="{ serviceId: service.serviceId }"
+                      class="flex min-h-10 items-center justify-center rounded-control border border-pine bg-surface px-3.5 text-xs font-bold text-ink transition hover:bg-surface-muted"
                     >
                       Book
-                    </button>
+                    </a>
                   </div>
                 </li>
               } @empty {
@@ -211,6 +232,56 @@ import { ShopPublicResponse, ShopService } from './shop.service';
               }
             </ul>
           </section>
+
+          <!-- Our Barbers Strip -->
+          @if (s.barbers.length > 0) {
+            <section>
+              <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="font-display text-xl font-bold text-ink sm:text-2xl">Our Barbers</h2>
+                <span class="text-xs text-ink-secondary">{{ s.barbers.length }} barbers on team</span>
+              </div>
+
+              <ul class="grid gap-3 sm:grid-cols-2">
+                @for (barber of s.barbers; track barber.barberId) {
+                  <li class="flex items-center justify-between gap-4 rounded-card border border-border-subtle bg-surface p-4 shadow-card">
+                    <div class="flex min-w-0 items-center gap-3.5">
+                      <div
+                        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-pine font-display text-sm font-bold text-pine-ink"
+                        aria-hidden="true"
+                      >
+                        {{ initials(barber.displayName) }}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <h3 class="font-display text-base font-bold text-ink">{{ barber.displayName }}</h3>
+                          @if (barber.isAvailable) {
+                            <span class="inline-flex items-center gap-1 rounded-pill bg-success-bg px-2 py-0.5 text-xs font-bold text-success-ink">
+                              ● Available
+                            </span>
+                          } @else {
+                            <span class="inline-flex items-center gap-1 rounded-pill bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink-secondary">
+                              ○ Off Today
+                            </span>
+                          }
+                        </div>
+                        @if (barber.bio) {
+                          <p class="mt-0.5 truncate text-xs text-ink-secondary sm:text-sm">{{ barber.bio }}</p>
+                        }
+                      </div>
+                    </div>
+
+                    <a
+                      [routerLink]="['/book']"
+                      [queryParams]="{ barberId: barber.barberId }"
+                      class="flex min-h-10 shrink-0 items-center justify-center rounded-control border border-pine bg-surface px-3.5 text-xs font-bold whitespace-nowrap text-ink transition hover:bg-surface-muted"
+                    >
+                      Book
+                    </a>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
 
           <!-- Footer -->
           <footer class="border-t border-border-subtle pt-5 text-center text-xs text-ink-muted">
@@ -235,13 +306,14 @@ import { ShopPublicResponse, ShopService } from './shop.service';
 })
 export class PublicShopPage implements OnInit {
   private readonly shopService = inject(ShopService);
-
+  protected readonly auth = inject(AuthService);
+  protected readonly myTicket = signal<QueueTicketResponse | null>(null);
   protected readonly shop = signal<ShopPublicResponse | null>(null);
+  protected readonly queue = signal<QueueSummaryResponse | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly selectedCategory = signal('ALL');
-  protected readonly notice = signal<string | null>(null);
-  protected readonly auth = inject(AuthService);
+
   protected readonly categories = computed(() => {
     const s = this.shop();
     if (!s) return ['ALL'];
@@ -271,16 +343,16 @@ export class PublicShopPage implements OnInit {
       timeZone: s.timezone || 'Asia/Kuala_Lumpur',
       hour: '2-digit',
       minute: '2-digit',
-      hour12: false,
+      hourCycle: 'h23',
     }).format(new Date());
 
     const open = s.openingTime.slice(0, 5);
     const close = s.closingTime.slice(0, 5);
-    // Supports shops that close past midnight (e.g. 12:00 -> 02:00)
     return close > open ? nowTime >= open && nowTime < close : nowTime >= open || nowTime < close;
   });
 
-  ngOnInit(): void {
+  ngOnInit():
+    void {
     this.shopService.getShopBySlug('kedai-gunting-ali').subscribe({
       next: (data) => {
         this.shop.set(data);
@@ -290,6 +362,26 @@ export class PublicShopPage implements OnInit {
         this.error.set('Could not load barbershop details. Is the backend running?');
         this.loading.set(false);
       },
+    })
+    const savedTicketId = localStorage.getItem('gs_active_queue_ticket');
+    if (savedTicketId) {
+      this.shopService.getQueueTicket(savedTicketId).subscribe({
+        next: (ticket) => {
+          if (ticket.status === 'WAITING' || ticket.status === 'CALLED' || ticket.status === 'IN_PROGRESS') {
+            this.myTicket.set(ticket);
+          } else {
+            localStorage.removeItem('gs_active_queue_ticket');
+          }
+        },
+        error: () => localStorage.removeItem('gs_active_queue_ticket'),
+      });
+    };
+
+    this.shopService.getQueueSummary('kedai-gunting-ali').subscribe({
+      next: (q) => this.queue.set(q),
+      error: () => {
+        // Non-fatal: banner gracefully falls back to opening hours
+      },
     });
   }
 
@@ -298,7 +390,12 @@ export class PublicShopPage implements OnInit {
     return cat.charAt(0) + cat.slice(1).toLowerCase();
   }
 
-  protected showComingSoon(message: string): void {
-    this.notice.set(message);
+  protected initials(name: string): string {
+    return name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? '')
+      .join('');
   }
 }
